@@ -1,4 +1,4 @@
-# KleurPret
+# KleurenPret
 
 Kleuren op nummer voor kinderen, in de browser. Zes getekende platen, plus een kleurplaat maken van een eigen foto.
 

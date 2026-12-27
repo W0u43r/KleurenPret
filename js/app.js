@@ -162,7 +162,7 @@
   };
   $("bewaar").onclick = function () {
     if (bezigFilm) return;
-    var naam = "kleurpret-" + nu.naam.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+    var naam = "kleurenpret-" + nu.naam.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
     spel.plaatje(nu.model.w * 2, 1).toBlob(function (blob) {
       var f = new File([blob], naam, { type: "image/png" });
       if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }

@@ -11,7 +11,8 @@ window.Foto = (function () {
     gewoon: { kleuren: 24, werk: 500, groot: 3, straal: 3, opp: 95, apart: 26, glad: 2, fel: 1.08, licht: .4 },
     veel: { kleuren: 48, werk: 750, groot: 2, straal: 3.3, opp: 85, apart: 9, glad: 2, fel: 1.03, licht: .2 },
     superveel: { kleuren: 80, werk: 800, groot: 2, straal: 3, opp: 65, apart: 5, glad: 1, fel: 1, licht: .1 },
-    mega: { kleuren: 128, werk: 900, groot: 2, straal: 2.8, opp: 50, apart: 2.5, glad: 1, fel: 1, licht: 0 }
+    mega: { kleuren: 128, werk: 900, groot: 2, straal: 2.8, opp: 50, apart: 2.5, glad: 1, fel: 1, licht: 0 },
+    ultra: { kleuren: 256, werk: 1200, groot: 2, straal: 2, opp: 22, apart: .8, glad: 1, fel: 1, licht: 0 } // 256 is het meeste dat in de kaart past (Uint8)
   };
   var adem = function () { return new Promise(function (r) { setTimeout(r, 15); }); };
 
@@ -55,7 +56,7 @@ window.Foto = (function () {
   }
 
   function kiesKleuren(A, k, apart) {
-    var pt = [], stap = Math.max(1, Math.floor(A.length / 3 / 9000)), i, j;
+    var pt = [], stap = Math.max(1, Math.floor(A.length / 3 / (k > 128 ? 16000 : 9000))), i, j;
     for (i = 0; i < A.length / 3; i += stap) pt.push([A[i * 3], A[i * 3 + 1], A[i * 3 + 2]]);
     var af = function (a, b) { var l = a[0] - b[0], m = a[1] - b[1], n = a[2] - b[2]; return .6 * l * l + 1.3 * (m * m + n * n); };
     var gem = [0, 0, 0]; pt.forEach(function (p) { for (j = 0; j < 3; j++) gem[j] += p[j] / pt.length; });

@@ -75,7 +75,7 @@ dialog h2 { margin: 0 0 14px; font-size: 23px; }
 #voorbeeld.wacht { opacity: .3; }
 #bezig { margin: 10px 0; text-align: center; color: var(--stil); }
 fieldset { margin: 0; padding: 0; border: 0; }
-.keuze { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 5px; border-radius: 18px; background: var(--vlak); }
+.keuze { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 5px; border-radius: 18px; background: var(--vlak); }
 legend { padding: 0 0 6px; font-weight: 650; }
 fieldset label { position: relative; }
 fieldset small { display: block; font-size: 13px; font-weight: 500; color: var(--stil); }
@@ -87,8 +87,9 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); }
 input[type=text] { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 16px; border: 2px solid var(--lijn); border-radius: 14px; background: #fff; color: inherit; font: inherit; font-weight: 500; -webkit-user-select: text; user-select: text; }
 input[type=text]:focus { border-color: var(--accent); outline: none; }
 #vraagnaam { margin: 0 0 20px; }
-#plaatniveau { max-width: 480px; margin-bottom: 22px; }
-#plaatniveau .keuze { grid-template-columns: repeat(3, 1fr); }
+#plaatniveau { max-width: 600px; margin-bottom: 22px; }
+#plaatniveau .keuze { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 440px) { #plaatniveau .keuze { grid-template-columns: repeat(2, 1fr); } }
 .klein { margin: 12px 0; font-size: 15px; color: var(--stil); }
 .knoppen { display: flex; justify-content: flex-end; gap: 10px; }
 #vraagtekst { margin: 0 0 20px; font-size: 20px; }

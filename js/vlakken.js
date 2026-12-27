@@ -113,9 +113,11 @@ window.Vlakken = (function () {
   }
 
   /*
-   * Niveau 2 en 3: elk vlak wordt verdeeld in tinten, van licht (linksboven) naar schaduw.
-   * De nieuwe sleutel is vorm * 4 + tint; tint 1 is de gewone kleur.
+   * Niveau 2, 3 en 4: elk vlak wordt verdeeld in tinten, van licht (linksboven) naar schaduw.
+   * De nieuwe sleutel is vorm * 8 + tint; GEWOON is de tint met de kleur van de tekening zelf.
    */
+  var GEWOON = [0, 0, 1, 1, 3], TINTEN = [[1, 1, .45], [1, 1, 0], [1.5, .92, 0], [2.1, .78, 0]]; // [macht, donkerder, witter]
+  var MEGA = [[1, 1, .62], [1, 1, .38], [1, 1, .18], [1, 1, 0], [1.3, .96, 0], [1.75, .87, 0], [2.3, .74, 0]];
   function tinten(sleutel, inkt, niveau) {
     var c = componenten(sleutel, W, H), d = afstanden(c.lab, W, H, inkt), p, i, N = W * H, B = 64;
     var vk = []; for (i = 0; i < c.n; i++) vk.push({ r: 0, x0: W, y0: H, x1: 0, y1: 0, n: 0, tel: new Uint32Array(B) });
@@ -130,7 +132,7 @@ window.Vlakken = (function () {
       var dx = x - (v.x0 + b * .32), dy = y - (v.y0 + h * .25);
       return Math.min(.999, (Math.hypot(dx, dy) * (1 + .05 * Math.sin(5 * Math.atan2(dy, dx) + v.x0))) / (Math.hypot(b * .68, h * .75) * 1.06));
     }
-    var minR = niveau === 2 ? 22 : 15, delen = niveau === 2 ? [0, .6] : [.24, .52, .78];
+    var minR = [0, 0, 22, 15, 15][niveau], delen = [0, 0, [0, .6], [.24, .52, .78], [.13, .27, .42, .58, .73, .87]][niveau];
     for (p = 0; p < N; p++) { v = vk[c.lab[p]]; if (v.r >= minR) v.tel[(t(v, p) * B) | 0]++; }
     vk.forEach(function (v) { // grenzen zo kiezen dat elke tint een vast deel van het vlak krijgt
       if (v.r < minR) return;
@@ -140,20 +142,22 @@ window.Vlakken = (function () {
     });
     var uit = new Uint16Array(N);
     for (p = 0; p < N; p++) {
-      v = vk[c.lab[p]]; var tint = 1;
+      v = vk[c.lab[p]]; var tint = GEWOON[niveau];
       if (v.grens) { var q = t(v, p); tint = 0; v.grens.forEach(function (g) { if (q >= g) tint++; }); }
-      uit[p] = sleutel[p] * 4 + tint;
+      uit[p] = sleutel[p] * 8 + tint;
     }
     return uit;
   }
-  function tintKleur(hex, tint) {
-    var f = [[1, 1, .45], [1, 1, 0], [1.5, .92, 0], [2.1, .78, 0]][tint]; // macht maakt schaduw voller van kleur in plaats van grauw
+  function tintKleur(hex, tint, niveau) {
+    var f = (niveau === 4 ? MEGA : TINTEN)[tint]; // macht maakt schaduw voller van kleur in plaats van grauw
     return "#" + [1, 3, 5].map(function (i) {
       var v = parseInt(hex.substr(i, 2), 16);
       v = 255 * Math.pow(v / 255, f[0]) * f[1]; v += (255 - v) * f[2];
       return ("0" + Math.round(v).toString(16)).slice(-2);
     }).join("");
   }
+
+  function getallen(c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
 
   function vanTekening(plaat, niveau) {
     var c = canvas(W, H), ctx = c.getContext("2d", { willReadFrequently: true }), sleutel = new Uint16Array(W * H), p, data;
@@ -182,10 +186,17 @@ window.Vlakken = (function () {
       m.vlakken.forEach(function (v) { v.k = m.kleuren.indexOf(plaat.kleuren[v.k]); });
       return m;
     }
-    m = bouw(tinten(sleutel, inkt, niveau), W, H, function (s) { return plaat.vormen[s >> 2].k * 4 + (s & 3); }, inkt, 7, 0, function (s) { return s >> 2; });
+    m = bouw(tinten(sleutel, inkt, niveau), W, H, function (s) { return plaat.vormen[s >> 3].k * 8 + (s & 7); }, inkt, 7, 0, function (s) { return s >> 3; });
     var orde = Array.from(new Set(m.vlakken.map(function (v) { return v.k; }))).sort(function (a, b) { return a - b; });
     m.vlakken.forEach(function (v) { v.k = orde.indexOf(v.k); });
-    m.lijnen = L; m.dun = true; m.kleuren = orde.map(function (k) { return tintKleur(plaat.kleuren[k >> 2], k & 3); });
+    m.lijnen = L; m.dun = true; m.kleuren = orde.map(function (k) { return tintKleur(plaat.kleuren[k >> 3], k & 7, niveau); });
+    if (niveau === 4) { // tinten die je niet uit elkaar kunt houden krijgen hetzelfde nummer
+      var los = [], nr = m.kleuren.map(function (c) {
+        var a = getallen(c), i = los.findIndex(function (d) { var b = getallen(d); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 12; });
+        return i < 0 ? los.push(c) - 1 : i;
+      });
+      m.vlakken.forEach(function (v) { v.k = nr[v.k]; }); m.kleuren = los;
+    }
     return m;
   }
 

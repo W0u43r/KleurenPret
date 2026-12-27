@@ -52,7 +52,7 @@ window.Spel = function (doek, m, opties) {
     klem(); teken();
   }
   function klem() {
-    s = Math.max(pas, Math.min(Math.max(pas * 8, 3), s));
+    s = Math.max(pas, Math.min(Math.max(pas * 8, 5), s));
     var mw = w * s, mh = h * s;
     tx = mw <= bw ? (bw - mw) / 2 : Math.min(40, Math.max(bw - mw - 40, tx));
     ty = mh <= bh ? (bh - mh) / 2 : Math.min(40, Math.max(bh - mh - 40, ty));
@@ -207,7 +207,7 @@ window.Spel = function (doek, m, opties) {
     else { knijp = null; if (vingers.size === 1) { sleep = "rest"; begin = Array.from(vingers.values())[0]; } } // na het knijpen kan de overgebleven vinger verder
   }
   function zoom(f, X, Y) {
-    var o = s; s = Math.max(pas, Math.min(Math.max(pas * 8, 3), s * f));
+    var o = s; s = Math.max(pas, Math.min(Math.max(pas * 8, 5), s * f));
     tx = X - (X - tx) * s / o; ty = Y - (Y - ty) * s / o; klem(); teken();
   }
   function wiel(e) {
@@ -267,7 +267,7 @@ window.Spel = function (doek, m, opties) {
     hint: function () {
       var i = -1; perKleur[kies].forEach(function (j) { if (!klaar[j] && (i < 0 || m.vlakken[j].r > m.vlakken[i].r)) i = j; });
       if (i < 0) return;
-      var v = m.vlakken[i], S = Math.max(s, Math.min(pas * 5, 22 / v.r));
+      var v = m.vlakken[i], S = Math.max(s, Math.min(Math.max(pas * 5, 3.5), 22 / v.r));
       naar(S, bw / 2 - v.x * S, bh / 2 - v.y * S);
       puls = { i: i, t: performance.now() + 300 }; teken();
     },

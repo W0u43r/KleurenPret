@@ -89,7 +89,7 @@
 
   // ── kleurscherm ──
   async function openPlaat(id) {
-    var b = ++beurt, deel = id.match(/^([a-z]+)(?:-([23]))?$/), p = deel && Platen.find(function (q) { return q.id === deel[1]; }), model, naam;
+    var b = ++beurt, deel = id.match(/^([a-z]+)(?:-([234]))?$/), p = deel && Platen.find(function (q) { return q.id === deel[1]; }), model, naam;
     $("laden").hidden = false; $("palet").replaceChildren(); $("klaar").hidden = true; $("palet").hidden = false; $("titel").textContent = p ? p.naam : "";
     await new Promise(function (r) { setTimeout(r, 40); });
     try {

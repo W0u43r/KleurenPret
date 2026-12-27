@@ -8,9 +8,10 @@ window.Foto = (function () {
    */
   var NIVEAUS = {
     simpel: { kleuren: 12, werk: 400, groot: 3, straal: 3.8, opp: 170, apart: 60, glad: 3, fel: 1.15, licht: .8 },
-    gewoon: { kleuren: 20, werk: 400, groot: 3, straal: 2.8, opp: 90, apart: 30, glad: 2, fel: 1.08, licht: .4 },
-    veel: { kleuren: 32, werk: 600, groot: 2, straal: 3.4, opp: 95, apart: 16, glad: 2, fel: 1.04, licht: .2 },
-    superveel: { kleuren: 48, werk: 750, groot: 2, straal: 3.1, opp: 75, apart: 9, glad: 1, fel: 1, licht: .1 }
+    gewoon: { kleuren: 24, werk: 500, groot: 3, straal: 3, opp: 95, apart: 26, glad: 2, fel: 1.08, licht: .4 },
+    veel: { kleuren: 48, werk: 750, groot: 2, straal: 3.3, opp: 85, apart: 9, glad: 2, fel: 1.03, licht: .2 },
+    superveel: { kleuren: 80, werk: 800, groot: 2, straal: 3, opp: 65, apart: 5, glad: 1, fel: 1, licht: .1 },
+    mega: { kleuren: 128, werk: 900, groot: 2, straal: 2.8, opp: 50, apart: 2.5, glad: 1, fel: 1, licht: 0 }
   };
   var adem = function () { return new Promise(function (r) { setTimeout(r, 15); }); };
 
@@ -59,9 +60,10 @@ window.Foto = (function () {
     var af = function (a, b) { var l = a[0] - b[0], m = a[1] - b[1], n = a[2] - b[2]; return .6 * l * l + 1.3 * (m * m + n * n); };
     var gem = [0, 0, 0]; pt.forEach(function (p) { for (j = 0; j < 3; j++) gem[j] += p[j] / pt.length; });
     // begin met kleuren die ver uit elkaar liggen, maar negeer losse uitschieters
-    var c = [gem];
+    var c = [gem], d = pt.map(function () { return 1e9; });
     while (c.length < k) {
-      var d = pt.map(function (p) { return Math.min.apply(null, c.map(function (q) { return af(p, q); })); });
+      var nieuw = c[c.length - 1];
+      d = d.map(function (v, i) { return Math.min(v, af(pt[i], nieuw)); });
       var volg = d.map(function (_, i) { return i; }).sort(function (a, b) { return d[b] - d[a]; });
       c.push(pt[volg[Math.floor(volg.length * .02)]].slice());
     }
@@ -83,10 +85,10 @@ window.Foto = (function () {
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       var p = y * w + x, x0 = Math.max(0, x - R), x1 = Math.min(w - 1, x + R), y0 = Math.max(0, y - R), y1 = Math.min(h - 1, y + R), k = K[p];
       if (K[y0 * w + x0] === k && K[y0 * w + x1] === k && K[y1 * w + x0] === k && K[y1 * w + x1] === k && K[y0 * w + x] === k && K[y1 * w + x] === k) continue;
-      tel.fill(0);
-      for (var j = y0; j <= y1; j++) for (var i = x0; i <= x1; i++) tel[K[j * w + i]]++;
-      var b = k; for (i = 0; i < n; i++) if (tel[i] > tel[b]) b = i;
-      uit[p] = b;
+      var b = k, j, i, q;
+      for (j = y0; j <= y1; j++) for (i = x0; i <= x1; i++) { q = K[j * w + i]; if (++tel[q] > tel[b]) b = q; }
+      uit[p] = tel[k] === tel[b] ? k : b;
+      for (j = y0; j <= y1; j++) for (i = x0; i <= x1; i++) tel[K[j * w + i]] = 0;
     }
     return uit;
   }

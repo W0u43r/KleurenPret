@@ -95,7 +95,7 @@
   function licht(c) { return parseInt(c.substr(1, 2), 16) * .3 + parseInt(c.substr(3, 2), 16) * .59 + parseInt(c.substr(5, 2), 16) * .11 > 150; }
   function palet() {
     $("palet").replaceChildren.apply($("palet"), nu.model.kleuren.map(function (c, k) {
-      var b = document.createElement("button"); b.className = "potje"; b.style.setProperty("--k", c); b.style.color = licht(c) ? "#1d2433" : "#fff";
+      var b = document.createElement("button"); b.className = k > 98 ? "potje lang" : "potje"; b.style.setProperty("--k", c); b.style.color = licht(c) ? "#1d2433" : "#fff";
       b.appendChild(document.createElement("span")); b.onclick = function () { if (spel && spel.over(k)) { kiesKleur(k); toon(440, 0, .1, .08); } };
       return b;
     }));

@@ -67,7 +67,7 @@ window.Spel = function (doek, m, opties) {
       if (klaar[i]) continue;
       var v = m.vlakken[i], X = v.x * s + tx, Y = v.y * s + ty, t = String(v.k + 1);
       if (X < -20 || Y < -20 || X > bw + 20 || Y > bh + 20) continue;
-      var g = Math.min(v.r * s * (t.length > 1 ? 1.15 : 1.45), 26);
+      var g = Math.min(v.r * s * [1.45, 1.15, .85][t.length - 1], 26);
       if (g < 7) continue;
       if (schud && schud.i === i) X += Math.sin((tijd - schud.t) / 28) * 6 * Math.max(0, 1 - (tijd - schud.t) / 420);
       ctx.font = (v.k === kies ? "800 " : "600 ") + g + "px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif";

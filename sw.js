@@ -1,5 +1,5 @@
 /* Offline spelen: eerst het netwerk proberen, anders de bewaarde versie. CACHE ophogen bij elke wijziging. */
-const CACHE = "kleurpret-3";
+const CACHE = "kleurpret-4";
 const NODIG = ["./", "index.html", "css/stijl.css", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   ...["platen", "vlakken", "foto", "opslag", "spel", "app"].map((n) => `js/${n}.js`)];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(NODIG))); });

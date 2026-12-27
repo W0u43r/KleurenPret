@@ -1,12 +1,17 @@
 /* Maakt van een foto een kleurplaat. Alles gebeurt op het apparaat; de foto wordt nergens heen gestuurd. */
 window.Foto = (function () {
   "use strict";
+  /*
+   * werk: breedte waarop de foto wordt verdeeld, groot: vergroting daarna, straal/opp: kleinste vlakje,
+   * apart: hoe ver twee kleuren uit elkaar moeten liggen, glad: hoe vaak details worden vervaagd,
+   * fel: extra verzadiging, licht: hoeveel een donkere foto wordt opgelicht. Meer kleuren = fijner en dichter bij de foto.
+   */
   var NIVEAUS = {
-    makkelijk: { kleuren: 9, straal: 3.8, opp: 170 },
-    gewoon: { kleuren: 13, straal: 3.1, opp: 110 },
-    moeilijk: { kleuren: 18, straal: 2.6, opp: 75 }
+    simpel: { kleuren: 12, werk: 400, groot: 3, straal: 3.8, opp: 170, apart: 60, glad: 3, fel: 1.15, licht: .8 },
+    gewoon: { kleuren: 20, werk: 400, groot: 3, straal: 2.8, opp: 90, apart: 30, glad: 2, fel: 1.08, licht: .4 },
+    veel: { kleuren: 32, werk: 600, groot: 2, straal: 3.4, opp: 95, apart: 16, glad: 2, fel: 1.04, licht: .2 },
+    superveel: { kleuren: 48, werk: 750, groot: 2, straal: 3.1, opp: 75, apart: 9, glad: 1, fel: 1, licht: .1 }
   };
-  var WERK = 400, GROOT = 3;
   var adem = function () { return new Promise(function (r) { setTimeout(r, 15); }); };
 
   function lin(v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
@@ -48,8 +53,8 @@ window.Foto = (function () {
     return uit;
   }
 
-  function kiesKleuren(A, k) {
-    var pt = [], stap = Math.max(1, Math.floor(A.length / 3 / 6000)), i, j;
+  function kiesKleuren(A, k, apart) {
+    var pt = [], stap = Math.max(1, Math.floor(A.length / 3 / 9000)), i, j;
     for (i = 0; i < A.length / 3; i += stap) pt.push([A[i * 3], A[i * 3 + 1], A[i * 3 + 2]]);
     var af = function (a, b) { var l = a[0] - b[0], m = a[1] - b[1], n = a[2] - b[2]; return .6 * l * l + 1.3 * (m * m + n * n); };
     var gem = [0, 0, 0]; pt.forEach(function (p) { for (j = 0; j < 3; j++) gem[j] += p[j] / pt.length; });
@@ -69,7 +74,7 @@ window.Foto = (function () {
       c = c.map(function (q, i) { var s = som[i]; return s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : q; });
     }
     var uit = []; // kleuren die een kind niet uit elkaar kan houden samenvoegen
-    c.forEach(function (q) { if (!uit.some(function (u) { return af(u, q) < 60; })) uit.push(q); });
+    c.forEach(function (q) { if (!uit.some(function (u) { return af(u, q) < apart; })) uit.push(q); });
     return { c: uit, af: af };
   }
 
@@ -88,7 +93,7 @@ window.Foto = (function () {
 
   async function maak(img, niveau) {
     var o = NIVEAUS[niveau], bw = img.naturalWidth, bh = img.naturalHeight;
-    var s = WERK / Math.max(bw, bh), w = Math.max(40, Math.round(bw * s)), h = Math.max(40, Math.round(bh * s));
+    var GROOT = o.groot, s = o.werk / Math.max(bw, bh), w = Math.max(40, Math.round(bw * s)), h = Math.max(40, Math.round(bh * s));
     var c = Vlakken.canvas(w, h), x = c.getContext("2d", { willReadFrequently: true });
     x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, w, h);
     var d = x.getImageData(0, 0, w, h).data, A = new Float32Array(w * h * 3), p, i;
@@ -99,31 +104,41 @@ window.Foto = (function () {
     var lo = Math.min(25, Ls[Math.floor(Ls.length * .01)]), hi = Math.max(70, Ls[Math.floor(Ls.length * .99)]), mid = (Ls[Ls.length >> 1] - lo) / (hi - lo);
     var macht = mid > .02 && mid < .5 ? Math.max(.6, Math.log(.5) / Math.log(mid)) : 1;
     for (p = 0; p < w * h; p++) {
-      var L0 = A[p * 3], L1 = 14 + 84 * Math.pow(Math.max(0, Math.min(1, (L0 - lo) / (hi - lo))), macht), v = Math.max(.8, Math.min(1.5, L1 / Math.max(L0, 8)));
+      var L0 = A[p * 3], L1 = 14 + 84 * Math.pow(Math.max(0, Math.min(1, (L0 - lo) / (hi - lo))), macht);
+      L1 = L0 + (L1 - L0) * o.licht;
+      var v = Math.max(.8, Math.min(1.5, L1 / Math.max(L0, 8)));
       A[p * 3] = L1; A[p * 3 + 1] *= v; A[p * 3 + 2] *= v;
     }
+    var echt = A; // de kleuren van de foto zelf, voor het gemiddelde aan het eind
     await adem();
-    for (i = 0; i < 3; i++) { A = gladder(A, w, h); await adem(); }
-    var kk = kiesKleuren(A, o.kleuren), n = kk.c.length, K = new Uint8Array(w * h);
+    for (i = 0; i < o.glad; i++) { A = gladder(A, w, h); await adem(); }
+    var kk = kiesKleuren(A, o.kleuren, o.apart), n = kk.c.length, K = new Uint8Array(w * h);
     for (p = 0; p < w * h; p++) {
       var P = [A[p * 3], A[p * 3 + 1], A[p * 3 + 2]], bd = 1e9;
       for (i = 0; i < n; i++) { var e = kk.af(P, kk.c[i]); if (e < bd) { bd = e; K[p] = i; } }
     }
     await adem();
-    for (i = 0; i < 3; i++) K = meeste(K, w, h, 2, n);
+    for (i = 0; i < o.glad; i++) K = meeste(K, w, h, 2, n);
     Vlakken.bouw(K, w, h, function (s) { return s; }, null, o.straal, o.opp);
     await adem();
     // vergroten met ronde randen
     var W = w * GROOT, H = h * GROOT, G = new Uint8Array(W * H);
     for (p = 0; p < W * H; p++) G[p] = K[(((p / W) | 0) / GROOT | 0) * w + ((p % W) / GROOT | 0)];
-    for (i = 0; i < 3; i++) { G = meeste(G, W, H, 4, n); await adem(); }
-    Vlakken.bouw(G, W, H, function (s) { return s; }, null, o.straal * GROOT * .8, o.opp * 5);
-    // ongebruikte kleuren weg, nummeren van licht naar donker, kleuren iets vrolijker
+    for (i = 0; i < 3; i++) { G = meeste(G, W, H, GROOT + 1, n); await adem(); }
+    Vlakken.bouw(G, W, H, function (s) { return s; }, null, o.straal * GROOT * .8, o.opp * GROOT * GROOT * .55);
+    // elke kleur wordt het gemiddelde van de foto op de plekken waar hij uiteindelijk terechtkwam
+    var som = kk.c.map(function () { return [0, 0, 0, 0]; });
+    for (p = 0; p < w * h; p++) {
+      var z = som[G[(((p / w) | 0) * GROOT + (GROOT >> 1)) * W + (p % w) * GROOT + (GROOT >> 1)]];
+      z[0] += echt[p * 3]; z[1] += echt[p * 3 + 1]; z[2] += echt[p * 3 + 2]; z[3]++;
+    }
+    som.forEach(function (z, i) { if (z[3]) kk.c[i] = [z[0] / z[3], z[1] / z[3], z[2] / z[3]]; });
+    // ongebruikte kleuren weg, nummeren van licht naar donker
     var tel = new Uint32Array(n); for (p = 0; p < G.length; p++) tel[G[p]]++;
     var orde = kk.c.map(function (_, i) { return i; }).filter(function (i) { return tel[i]; }).sort(function (a, b) { return kk.c[b][0] - kk.c[a][0]; });
     var nr = []; orde.forEach(function (o, i) { nr[o] = i; });
     for (p = 0; p < G.length; p++) G[p] = nr[G[p]];
-    return { w: W, h: H, kaart: G, kleuren: orde.map(function (i) { var q = kk.c[i]; return hex(q[0], q[1] * 1.2, q[2] * 1.2); }) };
+    return { w: W, h: H, kaart: G, kleuren: orde.map(function (i) { var q = kk.c[i]; return hex(q[0], q[1] * o.fel, q[2] * o.fel); }) };
   }
 
   return { laad: laad, maak: maak };

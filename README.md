@@ -4,6 +4,7 @@ Kleuren op nummer voor kinderen, in de browser. Zes getekende platen, plus een k
 
 - **Spelen:** kies een potje, tik de gestreepte vlakken. Slepen vanaf een gestreept vlak kleurt door; slepen ergens anders verschuift de plaat. Knijpen of scrollen is zoomen.
 - **Opslag:** alles blijft op het apparaat (voortgang in localStorage, fotoplaten in IndexedDB). Er is geen server.
+- **Mac-app:** `mac-app/bouw.sh` maakt `KleurenPret.app`, met alle bestanden erin.
 - **Lokaal starten:** `python3 -m http.server 8746` in deze map.
 
 | Bestand | Wat |

@@ -99,6 +99,7 @@
       b.appendChild(document.createElement("span")); b.onclick = function () { if (spel && spel.over(k)) { kiesKleur(k); toon(440, 0, .1, .08); } };
       return b;
     }));
+    $("palet").classList.toggle("veel", nu.model.kleuren.length > 14);
     nu.model.kleuren.forEach(function (_, k) { potje(k); });
   }
   function potje(k) {
@@ -181,7 +182,7 @@
   };
   async function omzetten() {
     var nr = ++maakNr, niveau = document.querySelector("[name=niveau]:checked").value;
-    gemaakt = null; $("maak").disabled = true; $("bezig").textContent = "Even toveren…";
+    gemaakt = null; $("maak").disabled = true; $("bezig").textContent = "Kleuren zoeken…";
     $("voorbeeld").classList.add("wacht");
     var r = await Foto.maak(img, niveau); if (nr !== maakNr) return;
     var m = Vlakken.vanFoto(r), c = $("voorbeeld"); c.width = r.w; c.height = r.h;

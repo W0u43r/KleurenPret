@@ -180,6 +180,13 @@ window.Spel = function (doek, m, opties) {
     else { tx -= e.deltaX; ty -= e.deltaY; klem(); teken(); }
   }
   doek.onpointerdown = neer; doek.onpointermove = beweeg; doek.onpointerup = doek.onpointercancel = op; doek.onwheel = wiel;
+  // knijpen op het trackpad in Safari en de Mac-app; op een touchscherm doen de vingers hierboven het al
+  var schaal = 1;
+  doek.ongesturestart = function () { schaal = 1; };
+  doek.ongesturechange = function (e) {
+    if (vingers.size) return;
+    var q = plek(e); zoom(e.scale / schaal, q[0], q[1]); schaal = e.scale;
+  };
   var kijker = new ResizeObserver(meet); kijker.observe(doek);
 
   function naar(S, X, Y) { // rustig naar een plek toe zoomen
@@ -240,7 +247,7 @@ window.Spel = function (doek, m, opties) {
     plaatje: plaatje,
     stop: function () {
       dood = true; kijker.disconnect();
-      doek.onpointerdown = doek.onpointermove = doek.onpointerup = doek.onpointercancel = doek.onwheel = null;
+      doek.onpointerdown = doek.onpointermove = doek.onpointerup = doek.onpointercancel = doek.onwheel = doek.ongesturestart = doek.ongesturechange = null;
     }
   };
 };

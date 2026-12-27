@@ -1,8 +1,8 @@
-/* Offline spelen: eerst het netwerk proberen, anders de bewaarde versie. CACHE ophogen bij elke wijziging. */
-const CACHE = "kleurpret-4";
+/* Offline spelen: eerst het netwerk proberen, anders de bewaarde versie. Bij elke wijziging CACHE ophogen, en ook ?v= in index.html. */
+const CACHE = "kleurpret-5";
 const NODIG = ["./", "index.html", "css/stijl.css", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   ...["platen", "vlakken", "foto", "opslag", "spel", "app"].map((n) => `js/${n}.js`)];
-self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(NODIG))); });
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(NODIG.map((n) => new Request(n, { cache: "reload" }))))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys()
   .then((k) => Promise.all(k.filter((n) => n.startsWith("kleurpret-") && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

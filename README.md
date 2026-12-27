@@ -14,4 +14,4 @@ Kleuren op nummer voor kinderen, in de browser. Zes getekende platen, plus een k
 | `js/foto.js` | zet een foto om in vlakken; niveaus staan bovenaan |
 | `js/spel.js` | kleuren, slepen, zoomen, hint, film |
 | `js/app.js` | schermen, palet, geluid |
-| `sw.js` | offline spelen; `CACHE` ophogen bij elke wijziging |
+| `sw.js` | offline spelen; bij elke wijziging `CACHE` ophogen, en ook `?v=` in `index.html` (anders mengt de browser oude en nieuwe bestanden) |

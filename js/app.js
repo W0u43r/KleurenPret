@@ -184,7 +184,10 @@
     var nr = ++maakNr, niveau = document.querySelector("[name=niveau]:checked").value;
     gemaakt = null; $("maak").disabled = true; $("bezig").textContent = "Kleuren zoeken…";
     $("voorbeeld").classList.add("wacht");
-    var r = await Foto.maak(img, niveau); if (nr !== maakNr) return;
+    var r;
+    try { r = await Foto.maak(img, niveau); }
+    catch (e) { if (nr === maakNr) $("bezig").textContent = "Dat lukte niet. Sluit de app en open hem opnieuw."; return; }
+    if (nr !== maakNr) return;
     var m = Vlakken.vanFoto(r), c = $("voorbeeld"); c.width = r.w; c.height = r.h;
     var x = c.getContext("2d"), b = x.createImageData(r.w, r.h), rgb = r.kleuren.map(function (k) { return [1, 3, 5].map(function (i) { return parseInt(k.substr(i, 2), 16); }); });
     for (var p = 0; p < r.kaart.length; p++) { var k = rgb[r.kaart[p]]; b.data[p * 4] = k[0]; b.data[p * 4 + 1] = k[1]; b.data[p * 4 + 2] = k[2]; b.data[p * 4 + 3] = 255; }

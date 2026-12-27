@@ -120,6 +120,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             .separator(),
             NSMenuItem(title: "Verberg KleurenPret", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"),
             NSMenuItem(title: "Stop KleurenPret", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")])
+        menu("Wijzig", [   // nodig voor knippen en plakken in het naamveld
+            NSMenuItem(title: "Herstel", action: Selector(("undo:")), keyEquivalent: "z"),
+            .separator(),
+            NSMenuItem(title: "Knip", action: #selector(NSText.cut(_:)), keyEquivalent: "x"),
+            NSMenuItem(title: "Kopieer", action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
+            NSMenuItem(title: "Plak", action: #selector(NSText.paste(_:)), keyEquivalent: "v"),
+            NSMenuItem(title: "Selecteer alles", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")])
         menu("Venster", [vol,
             NSMenuItem(title: "Minimaliseer", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"),
             NSMenuItem(title: "Sluit", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")])

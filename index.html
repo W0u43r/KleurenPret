@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="stylesheet" href="css/stijl.css?v=5">
+  <link rel="stylesheet" href="css/stijl.css?v=6">
 </head>
 <body>
   <main id="thuis" hidden>
@@ -45,10 +45,11 @@
     <div id="confetti" aria-hidden="true"></div>
   </main>
 
-  <dialog id="fotovenster">
+  <dialog id="fotovenster" tabindex="-1">
     <h2>Kleurplaat van je foto</h2>
     <canvas id="voorbeeld" width="400" height="300"></canvas>
     <p id="bezig" role="status"></p>
+    <label class="naam">Naam <input type="text" id="fotonaam" maxlength="30" autocomplete="off" enterkeyhint="done"></label>
     <fieldset>
       <legend>Hoeveel kleuren?</legend>
       <div class="keuze">
@@ -62,14 +63,14 @@
     <p class="klein">Je foto blijft op dit apparaat.</p>
     <div class="knoppen"><button class="knop" id="annuleer">Annuleren</button><button class="knop hoofd" id="maak">Ga kleuren</button></div>
   </dialog>
-  <dialog id="vraag"><form method="dialog"><p id="vraagtekst"></p><div class="knoppen"><button class="knop" value="nee">Niet doen</button><button class="knop hoofd" id="ja" value="ja"></button></div></form></dialog>
+  <dialog id="vraag"><form method="dialog"><p id="vraagtekst"></p><input type="text" id="vraagnaam" maxlength="30" autocomplete="off" enterkeyhint="done" aria-labelledby="vraagtekst" hidden><div class="knoppen"><button class="knop" value="nee">Niet doen</button><button class="knop hoofd" id="ja" value="ja"></button></div></form></dialog>
   <div id="melding" role="status" hidden></div>
 
-  <script src="js/platen.js?v=5"></script>
-  <script src="js/vlakken.js?v=5"></script>
-  <script src="js/foto.js?v=5"></script>
-  <script src="js/opslag.js?v=5"></script>
-  <script src="js/spel.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/platen.js?v=6"></script>
+  <script src="js/vlakken.js?v=6"></script>
+  <script src="js/foto.js?v=6"></script>
+  <script src="js/opslag.js?v=6"></script>
+  <script src="js/spel.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

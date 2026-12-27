@@ -24,7 +24,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .onder { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 8px 18px; border-top: 2px solid var(--lijn); font-size: 19px; }
 .pct { color: var(--stil); font-size: 16px; font-weight: 650; }
 .pct.af { color: #14804a; }
-.weg { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; font-size: 26px; line-height: 1; box-shadow: 0 1px 5px #0003; }
+.onder b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onder .pct { flex: none; margin-left: 10px; }
+.weg, .hernoem { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; padding: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; font-size: 26px; line-height: 1; box-shadow: 0 1px 5px #0003; }
+.hernoem { right: 60px; }
+.hernoem svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 
 /* kleurscherm */
 #kleur { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--vlak); overflow: hidden; }
@@ -60,6 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
 /* vensters */
 dialog { width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 24px); padding: 24px; border: 0; border-radius: 24px; color: inherit; }
+dialog:focus { outline: none; }
 dialog::backdrop { background: #1d243388; }
 dialog h2 { margin: 0 0 14px; font-size: 23px; }
 #voorbeeld { display: block; max-width: 100%; max-height: 42dvh; margin: 0 auto; border-radius: 14px; background: var(--vlak); transition: opacity .2s; }
@@ -74,11 +79,15 @@ fieldset input { position: absolute; opacity: 0; }
 fieldset span { display: grid; place-items: center; min-height: 56px; border-radius: 14px; font-weight: 650; text-align: center; line-height: 1.25; }
 fieldset input:checked + span { background: #fff; box-shadow: 0 1px 4px #0002; color: var(--accent); }
 fieldset input:focus-visible + span { outline: 3px solid var(--accent); }
+.naam { display: block; margin: 0 0 14px; font-weight: 650; }
+input[type=text] { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 16px; border: 2px solid var(--lijn); border-radius: 14px; background: #fff; color: inherit; font: inherit; font-weight: 500; -webkit-user-select: text; user-select: text; }
+input[type=text]:focus { border-color: var(--accent); outline: none; }
+#vraagnaam { margin: 0 0 20px; }
 .klein { margin: 12px 0; font-size: 15px; color: var(--stil); }
 .knoppen { display: flex; justify-content: flex-end; gap: 10px; }
 #vraagtekst { margin: 0 0 20px; font-size: 20px; }
 #melding { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); max-width: 90vw; padding: 12px 20px; border-radius: 16px; background: var(--inkt); color: #fff; }
-@media (max-width: 560px) { .keuze { grid-template-columns: repeat(3, 1fr); } #voorbeeld { max-height: 34dvh; } }
+@media (max-width: 560px) { .keuze { grid-template-columns: repeat(3, 1fr); } #voorbeeld { max-height: 30dvh; } }
 @media (max-width: 560px), (max-height: 480px) {
   .potje { width: 56px; height: 56px; padding: 5px; } .potje span { font-size: 20px; } .potje.lang span { font-size: 16px; }
   #palet { min-height: 0; padding-top: 12px; }

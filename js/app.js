@@ -22,10 +22,15 @@
   toonStil();
 
   // ── vraagvenster ──
-  function vraag(tekst, ja) {
-    $("vraagtekst").textContent = tekst; $("ja").textContent = ja; $("vraag").showModal();
+  function vraag(tekst, ja, naam) { // met naam: een invulveld erbij, het antwoord staat daarna in vraagnaam
+    $("vraagtekst").textContent = tekst; $("ja").textContent = ja;
+    $("vraagnaam").hidden = naam === undefined; $("vraagnaam").value = naam || "";
+    $("vraag").showModal(); if (naam !== undefined) $("vraagnaam").select();
     return new Promise(function (ok) { $("ja").onclick = function () { ok(true); }; $("vraag").onclose = function () { ok(false); }; });
   }
+  $("vraagnaam").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); $("ja").click(); } };
+  $("fotonaam").onkeydown = function (e) { if (e.key === "Enter") this.blur(); };
+  function schoon(naam) { return naam.replace(/\s+/g, " ").trim(); }
   function meld(t) { var m = $("melding"); m.textContent = t; m.hidden = false; clearTimeout(meld.t); meld.t = setTimeout(function () { m.hidden = true; }, 3500); }
 
   // ── overzicht ──
@@ -47,6 +52,15 @@
         await Opslag.wisFoto(id); Opslag.wis("voortgang." + id); Opslag.wis("duim." + id); overzicht();
       };
       k.appendChild(x);
+      var h = document.createElement("button"); h.className = "hernoem"; h.setAttribute("aria-label", naam + " een andere naam geven");
+      h.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
+      h.onclick = async function () {
+        if (!await vraag("Hoe heet deze plaat?", "Bewaren", naam)) return;
+        var nieuw = schoon($("vraagnaam").value); if (!nieuw || nieuw === naam) return;
+        try { var f = await Opslag.foto(id); f.naam = nieuw; await Opslag.bewaarFoto(f); } catch (e) { meld("De naam kon niet worden bewaard."); }
+        overzicht();
+      };
+      k.appendChild(h);
     }
     return k;
   }
@@ -163,7 +177,7 @@
   };
   $("bewaar").onclick = function () {
     if (bezigFilm) return;
-    var naam = "kleurenpret-" + nu.naam.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+    var naam = "kleurenpret-" + (nu.naam.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plaat") + ".png";
     spel.plaatje(nu.model.w * 2, 1).toBlob(function (blob) {
       var f = new File([blob], naam, { type: "image/png" });
       if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }
@@ -178,7 +192,8 @@
   $("bestand").onchange = async function () {
     var f = this.files[0]; this.value = ""; if (!f) return;
     try { img = await Foto.laad(f); } catch (e) { meld("Deze foto kan ik niet lezen. Probeer een andere."); return; }
-    $("fotovenster").showModal(); omzetten();
+    $("fotonaam").value = ""; $("fotonaam").placeholder = "Mijn foto " + ((Opslag.lees("fotonummer") || 0) + 1);
+    $("fotovenster").showModal(); $("fotovenster").focus(); omzetten();
   };
   async function omzetten() {
     var nr = ++maakNr, niveau = document.querySelector("[name=niveau]:checked").value;
@@ -204,11 +219,12 @@
     // duimplaatje: lichte zweem, zodat het nog geen gekleurde plaat lijkt
     var d = Vlakken.canvas(480, Math.round(480 * r.h / r.w)), x = d.getContext("2d");
     x.fillStyle = "#fff"; x.fillRect(0, 0, d.width, d.height); x.globalAlpha = .4; x.drawImage($("voorbeeld"), 0, 0, d.width, d.height);
-    var id = "foto-" + Date.now(), nr = (Opslag.lees("fotonummer") || 0) + 1;
+    var id = "foto-" + Date.now(), eigen = schoon($("fotonaam").value), nr = (Opslag.lees("fotonummer") || 0) + 1;
     try {
-      await Opslag.bewaarFoto({ id: id, naam: "Mijn foto " + nr, datum: Date.now(), w: r.w, h: r.h, kaart: r.kaart, kleuren: r.kleuren, duim: d.toDataURL("image/jpeg", .8) });
+      await Opslag.bewaarFoto({ id: id, naam: eigen || "Mijn foto " + nr, datum: Date.now(), w: r.w, h: r.h, kaart: r.kaart, kleuren: r.kleuren, duim: d.toDataURL("image/jpeg", .8) });
     } catch (e) { meld("De plaat kon niet worden bewaard."); $("maak").disabled = false; return; }
-    Opslag.schrijf("fotonummer", nr); $("fotovenster").close(); location.hash = "plaat/" + id;
+    if (!eigen) Opslag.schrijf("fotonummer", nr);
+    $("fotovenster").close(); location.hash = "plaat/" + id;
   };
 
   // ── schermen ──

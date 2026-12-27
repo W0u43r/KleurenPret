@@ -767,5 +767,6 @@
 
   ["pauw", "koraal", "ballon", "mandala", "papegaai", "snoep"].forEach(function (id) { platen.find(function (p) { return p.id === id; }).veel = true; });
 
+  platen.hulp = { plaat: plaat, ell: ell, circ: circ, rect: rect, poly: poly, blob: blob, grond: grond, lijn: lijn, ster: ster, schuif: schuif, wolk: wolk, bloem: bloem, oog: oog, blad: blad, VEL: VEL };
   window.Platen = platen;
 })();

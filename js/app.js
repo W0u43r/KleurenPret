@@ -73,7 +73,9 @@
       Vlakken.teken(x, p, function (k) { return "color-mix(in srgb, " + p.kleuren[k] + " 28%, white)"; });
       return kaart(p.id + achter, p.naam, c);
     });
-    [vak, $("veel")].forEach(function (el, i) { el.replaceChildren.apply(el, kaarten.filter(function (_, j) { return !!Platen[j].veel === !!i; })); });
+    [[vak, ""], [$("katten"), "katten"], [$("veel"), "veel"]].forEach(function (g) {
+      g[0].replaceChildren.apply(g[0], kaarten.filter(function (_, j) { return (Platen[j].groep || (Platen[j].veel ? "veel" : "")) === g[1]; }));
+    });
     var fotos = []; try { fotos = await Opslag.fotos(); } catch (e) {}
     if (b !== beurt) return;
     fotos.sort(function (a, c) { return c.datum - a.datum; });

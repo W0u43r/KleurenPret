@@ -178,7 +178,8 @@ window.Vlakken = (function () {
     plaat.vormen.forEach(function (v) { if (v.s === "w") lx.fill(new Path2D(v.d)); });
     if (!(niveau > 1)) {
       var m = bouw(sleutel, W, H, function (s) { return plaat.vormen[s].k; }, inkt, 7, 0);
-      m.lijnen = L; m.kleuren = plaat.kleuren;
+      m.lijnen = L; m.kleuren = plaat.kleuren.filter(function (_, k) { return m.vlakken.some(function (v) { return v.k === k; }); }); // zonder kleuren die nergens voorkomen
+      m.vlakken.forEach(function (v) { v.k = m.kleuren.indexOf(plaat.kleuren[v.k]); });
       return m;
     }
     m = bouw(tinten(sleutel, inkt, niveau), W, H, function (s) { return plaat.vormen[s >> 2].k * 4 + (s & 3); }, inkt, 7, 0, function (s) { return s >> 2; });

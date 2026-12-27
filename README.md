@@ -1,6 +1,6 @@
 # KleurenPret
 
-Kleuren op nummer voor kinderen, in de browser. Achttien getekende platen in drie niveaus, waarvan zes met extra veel kleuren, plus een kleurplaat maken van een eigen foto.
+Kleuren op nummer voor kinderen, in de browser. Dertig getekende platen in drie niveaus, waaronder twaalf katten en zes met extra veel kleuren, plus een kleurplaat maken van een eigen foto.
 
 - **Spelen:** kies een potje, tik de gestreepte vlakken. Op Kleuren kras je slepend, alleen binnen vlakken van de gekozen kleur; is een vlak voor 60% gekleurd, dan vult de rest zichzelf. Op Verschuiven beweegt slepen de plaat. Knijpen of scrollen is zoomen.
 - **Opslag:** alles blijft op het apparaat (voortgang in localStorage, fotoplaten in IndexedDB). Er is geen server.

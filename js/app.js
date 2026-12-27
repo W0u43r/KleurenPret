@@ -66,11 +66,14 @@
   }
   async function overzicht() {
     var b = ++beurt, vak = $("platen"), eigen = $("eigen");
-    vak.replaceChildren.apply(vak, Platen.map(function (p) {
+    var niveau = Opslag.lees("niveau") || 1, achter = niveau > 1 ? "-" + niveau : "";
+    document.querySelector("[name=plaatniveau][value='" + niveau + "']").checked = true;
+    var kaarten = Platen.map(function (p) {
       var c = Vlakken.canvas(640, 480), x = c.getContext("2d"); x.scale(640 / 1200, 480 / 900);
       Vlakken.teken(x, p, function (k) { return "color-mix(in srgb, " + p.kleuren[k] + " 28%, white)"; });
-      return kaart(p.id, p.naam, c);
-    }));
+      return kaart(p.id + achter, p.naam, c);
+    });
+    [vak, $("veel")].forEach(function (el, i) { el.replaceChildren.apply(el, kaarten.filter(function (_, j) { return !!Platen[j].veel === !!i; })); });
     var fotos = []; try { fotos = await Opslag.fotos(); } catch (e) {}
     if (b !== beurt) return;
     fotos.sort(function (a, c) { return c.datum - a.datum; });
@@ -80,13 +83,15 @@
     $("eigenkop").hidden = !fotos.length;
   }
 
+  document.querySelectorAll("[name=plaatniveau]").forEach(function (r) { r.onchange = function () { Opslag.schrijf("niveau", +r.value); overzicht(); }; });
+
   // ── kleurscherm ──
   async function openPlaat(id) {
-    var b = ++beurt, p = Platen.find(function (q) { return q.id === id; }), model, naam;
+    var b = ++beurt, deel = id.match(/^([a-z]+)(?:-([23]))?$/), p = deel && Platen.find(function (q) { return q.id === deel[1]; }), model, naam;
     $("laden").hidden = false; $("palet").replaceChildren(); $("klaar").hidden = true; $("palet").hidden = false; $("titel").textContent = p ? p.naam : "";
     await new Promise(function (r) { setTimeout(r, 40); });
     try {
-      if (p) { model = Vlakken.vanTekening(p); naam = p.naam; }
+      if (p) { model = Vlakken.vanTekening(p, +deel[2] || 1); naam = p.naam; }
       else { var f = await Opslag.foto(id); if (!f) throw 0; model = Vlakken.vanFoto(f); naam = f.naam; }
     } catch (e) { if (b === beurt) { $("laden").hidden = true; location.hash = ""; meld("Deze plaat kan ik niet openen."); } return; }
     if (b !== beurt) return;
@@ -167,11 +172,12 @@
     }, 600);
   }
   var potlood = Opslag.lees("potlood") !== false;
-  function toonPotlood() { $("potlood").setAttribute("aria-pressed", String(potlood)); $("doek").style.cursor = potlood ? "crosshair" : "grab"; }
-  $("potlood").onclick = function () {
-    potlood = !potlood; Opslag.schrijf("potlood", potlood); toonPotlood();
-    meld(potlood ? "Potlood aan: sleep om te kleuren. Met twee vingers verschuif je." : "Potlood uit: slepen verschuift de plaat. Tik om te kleuren.");
-  };
+  function toonPotlood() {
+    $("kleuren").setAttribute("aria-pressed", String(potlood)); $("schuiven").setAttribute("aria-pressed", String(!potlood));
+    $("doek").style.cursor = potlood ? "crosshair" : "grab";
+  }
+  $("kleuren").onclick = function () { potlood = true; Opslag.schrijf("potlood", true); toonPotlood(); };
+  $("schuiven").onclick = function () { potlood = false; Opslag.schrijf("potlood", false); toonPotlood(); };
   toonPotlood();
   $("hint").onclick = function () { if (spel && !spel.klaar()) spel.hint(); };
   $("heel").onclick = function () { if (spel) spel.heel(); };

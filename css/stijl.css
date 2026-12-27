@@ -39,7 +39,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .rond { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--vlak); }
 .rond:disabled { opacity: .35; }
 .rond svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-#potlood[aria-pressed=true] { background: var(--accent); color: #fff; }
+#stand { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--vlak); }
+#stand button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font-size: 16px; font-weight: 650; }
+#stand button[aria-pressed=true] { background: var(--accent); color: #fff; }
+#stand svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #geluid[aria-pressed=true] .uit, #geluid[aria-pressed=false] .aan { display: none; }
 .vel { position: relative; flex: 1; min-height: 0; }
 #doek { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -84,6 +87,8 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); }
 input[type=text] { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 16px; border: 2px solid var(--lijn); border-radius: 14px; background: #fff; color: inherit; font: inherit; font-weight: 500; -webkit-user-select: text; user-select: text; }
 input[type=text]:focus { border-color: var(--accent); outline: none; }
 #vraagnaam { margin: 0 0 20px; }
+#plaatniveau { max-width: 480px; margin-bottom: 22px; }
+#plaatniveau .keuze { grid-template-columns: repeat(3, 1fr); }
 .klein { margin: 12px 0; font-size: 15px; color: var(--stil); }
 .knoppen { display: flex; justify-content: flex-end; gap: 10px; }
 #vraagtekst { margin: 0 0 20px; font-size: 20px; }
@@ -94,3 +99,4 @@ input[type=text]:focus { border-color: var(--accent); outline: none; }
   #palet { min-height: 0; padding-top: 12px; }
   #kleur header { gap: 5px; } .rond { width: 44px; height: 44px; } #titel { font-size: 18px; }
 }
+@media (max-width: 700px) { #kleur header { flex-wrap: wrap; row-gap: 8px; } #titel { max-width: 40%; } #stand { order: 1; flex: 1 0 100%; } }

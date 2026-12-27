@@ -50,7 +50,7 @@ window.Vlakken = (function () {
   }
 
   /* Voegt vlakjes samen die te klein zijn om aan te tikken en geeft de definitieve vlakken terug. */
-  function bouw(sleutel, w, h, kleurVan, inkt, minStraal, minOpp) {
+  function bouw(sleutel, w, h, kleurVan, inkt, minStraal, minOpp, familie) {
     var N = w * h, c, d, vl, p, i;
     for (var ronde = 0; ; ronde++) {
       c = componenten(sleutel, w, h);
@@ -78,10 +78,12 @@ window.Vlakken = (function () {
       // Een klein vlakje gaat op in de buur met de langste grens; liefst een groot vlak, anders een groter klein vlakje.
       var naar = vl.map(function (v, i) {
         if (!klein[i]) return -1;
-        var best = -1, score = 0;
+        var best = -1, score = 0, f = familie && familie(v.s);
+        if (familie && !Array.from(buren[i].keys()).some(function (b) { return familie(vl[b].s) === f && !(klein[b] && (vl[b].n < v.n || (vl[b].n === v.n && b < i))); })
+          && Array.from(buren[i].keys()).some(function (b) { return familie(vl[b].s) === f; })) return -1; // wacht: kleinere stukjes van dezelfde vorm komen er eerst bij
         buren[i].forEach(function (g, b) {
           if (klein[b] && (vl[b].n < v.n || (vl[b].n === v.n && b < i))) return;
-          var s = g * (klein[b] ? .2 : 1);
+          var s = g * (klein[b] ? .2 : 1) * (familie && familie(vl[b].s) === familie(vl[i].s) ? 1e6 : 1); // altijd eerst binnen dezelfde vorm
           if (s > score) { score = s; best = b; }
         });
         return best;
@@ -110,7 +112,50 @@ window.Vlakken = (function () {
     });
   }
 
-  function vanTekening(plaat) {
+  /*
+   * Niveau 2 en 3: elk vlak wordt verdeeld in tinten, van licht (linksboven) naar schaduw.
+   * De nieuwe sleutel is vorm * 4 + tint; tint 1 is de gewone kleur.
+   */
+  function tinten(sleutel, inkt, niveau) {
+    var c = componenten(sleutel, W, H), d = afstanden(c.lab, W, H, inkt), p, i, N = W * H, B = 64;
+    var vk = []; for (i = 0; i < c.n; i++) vk.push({ r: 0, x0: W, y0: H, x1: 0, y1: 0, n: 0, tel: new Uint32Array(B) });
+    for (p = 0; p < N; p++) {
+      var v = vk[c.lab[p]], x = p % W, y = (p / W) | 0;
+      v.n++; if (d[p] > v.r) v.r = d[p];
+      if (x < v.x0) v.x0 = x; if (x > v.x1) v.x1 = x; if (y < v.y0) v.y0 = y; if (y > v.y1) v.y1 = y;
+    }
+    function t(v, p) {
+      var x = p % W, y = (p / W) | 0, b = v.x1 - v.x0 + 1, h = v.y1 - v.y0 + 1;
+      if (b > 800 || v.n > 60000) return (y - v.y0 + 22 * Math.sin(x / 130 + v.y0) + 22) / (h + 44); // grote vlakken: golvende banen
+      var dx = x - (v.x0 + b * .32), dy = y - (v.y0 + h * .25);
+      return Math.min(.999, (Math.hypot(dx, dy) * (1 + .05 * Math.sin(5 * Math.atan2(dy, dx) + v.x0))) / (Math.hypot(b * .68, h * .75) * 1.06));
+    }
+    var minR = niveau === 2 ? 22 : 15, delen = niveau === 2 ? [0, .6] : [.24, .52, .78];
+    for (p = 0; p < N; p++) { v = vk[c.lab[p]]; if (v.r >= minR) v.tel[(t(v, p) * B) | 0]++; }
+    vk.forEach(function (v) { // grenzen zo kiezen dat elke tint een vast deel van het vlak krijgt
+      if (v.r < minR) return;
+      var som = 0; v.grens = delen.map(function () { return 1; });
+      for (var b = 0; b < B; b++) { delen.forEach(function (q, j) { if (som >= q * v.n && v.grens[j] === 1) v.grens[j] = b / B; }); som += v.tel[b]; }
+      if (niveau === 2) v.grens[0] = 0;
+    });
+    var uit = new Uint16Array(N);
+    for (p = 0; p < N; p++) {
+      v = vk[c.lab[p]]; var tint = 1;
+      if (v.grens) { var q = t(v, p); tint = 0; v.grens.forEach(function (g) { if (q >= g) tint++; }); }
+      uit[p] = sleutel[p] * 4 + tint;
+    }
+    return uit;
+  }
+  function tintKleur(hex, tint) {
+    var f = [[1, 1, .45], [1, 1, 0], [1.5, .92, 0], [2.1, .78, 0]][tint]; // macht maakt schaduw voller van kleur in plaats van grauw
+    return "#" + [1, 3, 5].map(function (i) {
+      var v = parseInt(hex.substr(i, 2), 16);
+      v = 255 * Math.pow(v / 255, f[0]) * f[1]; v += (255 - v) * f[2];
+      return ("0" + Math.round(v).toString(16)).slice(-2);
+    }).join("");
+  }
+
+  function vanTekening(plaat, niveau) {
     var c = canvas(W, H), ctx = c.getContext("2d", { willReadFrequently: true }), sleutel = new Uint16Array(W * H), p, data;
     plaat.vormen.forEach(function (v, i) {
       if (v.s !== "f") return;
@@ -131,14 +176,21 @@ window.Vlakken = (function () {
     lx.putImageData(beeld, 0, 0);
     lx.fillStyle = "#fff";
     plaat.vormen.forEach(function (v) { if (v.s === "w") lx.fill(new Path2D(v.d)); });
-    var m = bouw(sleutel, W, H, function (s) { return plaat.vormen[s].k; }, inkt, 7, 0);
-    m.lijnen = L; m.kleuren = plaat.kleuren;
+    if (!(niveau > 1)) {
+      var m = bouw(sleutel, W, H, function (s) { return plaat.vormen[s].k; }, inkt, 7, 0);
+      m.lijnen = L; m.kleuren = plaat.kleuren;
+      return m;
+    }
+    m = bouw(tinten(sleutel, inkt, niveau), W, H, function (s) { return plaat.vormen[s >> 2].k * 4 + (s & 3); }, inkt, 7, 0, function (s) { return s >> 2; });
+    var orde = Array.from(new Set(m.vlakken.map(function (v) { return v.k; }))).sort(function (a, b) { return a - b; });
+    m.vlakken.forEach(function (v) { v.k = orde.indexOf(v.k); });
+    m.lijnen = L; m.dun = true; m.kleuren = orde.map(function (k) { return tintKleur(plaat.kleuren[k >> 2], k & 3); });
     return m;
   }
 
   function vanFoto(rec) {
     var m = bouw(new Uint8Array(rec.kaart), rec.w, rec.h, function (s) { return s; }, null, 0, 0);
-    m.lijnen = null; m.kleuren = rec.kleuren;
+    m.lijnen = null; m.dun = true; m.kleuren = rec.kleuren;
     return m;
   }
 

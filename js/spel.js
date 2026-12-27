@@ -17,7 +17,7 @@ window.Spel = function (doek, m, opties) {
   // ── kleurenlaag ──
   function verf(p) {
     var r = m.lab[p], x = p % w;
-    if (!m.lijnen) { // fotoplaat: dunne lijntjes, verdwijnen zodra beide kanten gekleurd zijn
+    if (m.dun) { // dunne lijntjes, verdwijnen zodra beide kanten gekleurd zijn
       for (var d = 1; d <= 3; d += 2) { // drie punten dik
         var a = x < w - d ? m.lab[p + d] : r, b = p < w * (h - d) ? m.lab[p + d * w] : r;
         if ((a !== r && !(klaar[r] && klaar[a])) || (b !== r && !(klaar[r] && klaar[b]))) { px[p] = LIJN; return; }
@@ -35,7 +35,7 @@ window.Spel = function (doek, m, opties) {
   function verfVlak(i) {
     for (var q = m.start[i]; q < m.start[i + 1]; q++) {
       var p = m.pix[q]; verf(p);
-      if (!m.lijnen) for (var d = 1; d <= 3; d++) { if (p % w >= d) verf(p - d); if (p >= d * w) verf(p - d * w); }
+      if (m.dun) for (var d = 1; d <= 3; d++) { if (p % w >= d) verf(p - d); if (p >= d * w) verf(p - d * w); }
     }
   }
   function verfAlles() { for (var p = 0; p < w * h; p++) verf(p); lctx.putImageData(beeld, 0, 0); teken(); }
@@ -131,7 +131,8 @@ window.Spel = function (doek, m, opties) {
 
   // Krast een streep van a naar b (schermpunten), alleen in vlakken van de gekozen kleur.
   function streep(a, b) {
-    var ax = (a[0] - tx) / s, ay = (a[1] - ty) / s, bx = (b[0] - tx) / s, by = (b[1] - ty) / s, R = DIKTE / s, R2 = R * R;
+    var ax = (a[0] - tx) / s, ay = (a[1] - ty) / s, bx = (b[0] - tx) / s, by = (b[1] - ty) / s, R = DIKTE * Math.min(1.8, Math.sqrt(s / pas)) / s, // ingezoomd een dikkere punt
+        R2 = R * R;
     var x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + R));
     var y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + R));
     if (x1 < x0 || y1 < y0) return;
@@ -145,11 +146,9 @@ window.Spel = function (doek, m, opties) {
     }
     if (!geraakt.size) return;
     lctx.putImageData(beeld, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-    var k = kies;
     geraakt.forEach(function (r) { // bijna vol: de rest vult zichzelf
       if (gekrast[r] >= m.vlakken[r].n * GENOEG) vul(r, Math.round(bx), Math.round(by));
     });
-    if (kies !== k) { sleep = "stop"; punt0 = null; } // kleur is op en de volgende staat klaar: eerst je vinger optillen
   }
 
   function punt(X, Y) { return [Math.floor((X - tx) / s), Math.floor((Y - ty) / s)]; }
@@ -178,11 +177,13 @@ window.Spel = function (doek, m, opties) {
     var maat = doek.getBoundingClientRect();
     if (maat.width !== bw || maat.height !== bh) meet(); // het scherm is net veranderd: eerst opnieuw meten
     try { doek.setPointerCapture(e.pointerId); } catch (f) {}
+    if (e.isPrimary) vingers.clear(); // eerste vinger: vergeet vingers waarvan het loslaten is gemist
     vingers.set(e.pointerId, plek(e));
     if (vingers.size === 1) { begin = plek(e); sleep = "tik"; }
     else { sleep = "knijp"; knijp = null; punt0 = null; teken(); }
   }
   function beweeg(e) {
+    if (e.pointerType === "mouse" && !e.buttons) return op(e); // knop is buiten beeld losgelaten
     if (!vingers.has(e.pointerId)) return;
     var oud = vingers.get(e.pointerId), nu = plek(e); vingers.set(e.pointerId, nu);
     if (vingers.size >= 2) {
@@ -190,10 +191,10 @@ window.Spel = function (doek, m, opties) {
       if (knijp) { tx += mid[0] - knijp.m[0]; ty += mid[1] - knijp.m[1]; zoom(af / knijp.d, mid[0], mid[1]); }
       knijp = { m: mid, d: af || 1 }; return;
     }
-    if (sleep === "tik" && Math.hypot(nu[0] - begin[0], nu[1] - begin[1]) > 9) {
+    if ((sleep === "tik" || sleep === "rest") && Math.hypot(nu[0] - begin[0], nu[1] - begin[1]) > (sleep === "tik" ? 9 : 24)) {
       // met het potlood kleur je; zonder potlood, of naast de plaat, verschuif je
       sleep = opties.potlood() && vlakOp(punt(begin[0], begin[1])) >= 0 ? "kleur" : "schuif";
-      if (sleep === "kleur") oud = begin;
+      oud = begin;
     }
     if (sleep === "kleur") {
       punt0 = nu; streep(oud, nu); teken();
@@ -203,7 +204,7 @@ window.Spel = function (doek, m, opties) {
     if (!vingers.delete(e.pointerId)) return;
     punt0 = null; teken();
     if (!vingers.size) { if (sleep === "tik" && e.type === "pointerup") tik(begin[0], begin[1]); sleep = ""; }
-    else knijp = null;
+    else { knijp = null; if (vingers.size === 1) { sleep = "rest"; begin = Array.from(vingers.values())[0]; } } // na het knijpen kan de overgebleven vinger verder
   }
   function zoom(f, X, Y) {
     var o = s; s = Math.max(pas, Math.min(Math.max(pas * 8, 3), s * f));
@@ -215,7 +216,10 @@ window.Spel = function (doek, m, opties) {
     if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaY) >= 50 && !e.deltaX) zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .008), q[0], q[1]);
     else { tx -= e.deltaX; ty -= e.deltaY; klem(); teken(); }
   }
-  doek.onpointerdown = neer; doek.onpointermove = beweeg; doek.onpointerup = doek.onpointercancel = op; doek.onwheel = wiel;
+  doek.onpointerdown = neer; doek.onpointermove = beweeg; doek.onpointerup = doek.onpointercancel = doek.onlostpointercapture = op; doek.onwheel = wiel;
+  // lang stilhouden mag geen menu of vergrootglas oproepen, want dan breekt het slepen af
+  function niet(e) { if (e.cancelable) e.preventDefault(); }
+  doek.addEventListener("touchstart", niet, { passive: false }); doek.addEventListener("touchmove", niet, { passive: false }); doek.oncontextmenu = niet;
   // knijpen op het trackpad in Safari en de Mac-app; op een touchscherm doen de vingers hierboven het al
   var schaal = 1;
   doek.ongesturestart = function () { schaal = 1; };
@@ -241,7 +245,7 @@ window.Spel = function (doek, m, opties) {
     for (var p = 0; p < w * h; p++) {
       var r = m.lab[p];
       d[p] = klaar[r] ? vol[m.vlakken[r].k] : zweem[m.vlakken[r].k];
-      if (!m.lijnen && !klaar[r] && ((p % w < w - 1 && m.lab[p + 1] !== r) || (p < w * (h - 1) && m.lab[p + w] !== r))) d[p] = pak(170, 177, 190);
+      if (m.dun && !klaar[r] && ((p % w < w - 1 && m.lab[p + 1] !== r) || (p < w * (h - 1) && m.lab[p + w] !== r))) d[p] = pak(170, 177, 190);
     }
     x.putImageData(b, 0, 0);
     var u = Vlakken.canvas(breed, Math.round(breed * h / w)), ux = u.getContext("2d");
@@ -283,6 +287,7 @@ window.Spel = function (doek, m, opties) {
     plaatje: plaatje,
     stop: function () {
       dood = true; kijker.disconnect();
+      doek.removeEventListener("touchstart", niet); doek.removeEventListener("touchmove", niet); doek.oncontextmenu = doek.onlostpointercapture = null;
       doek.onpointerdown = doek.onpointermove = doek.onpointerup = doek.onpointercancel = doek.onwheel = doek.ongesturestart = doek.ongesturechange = null;
     }
   };

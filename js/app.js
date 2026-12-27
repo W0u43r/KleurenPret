@@ -92,7 +92,7 @@
     if (b !== beurt) return;
     $("laden").hidden = true; $("titel").textContent = naam;
     nu = { id: id, naam: naam, model: model };
-    spel = Spel($("doek"), model, { gevuld: gevuld, mis: mis, slot: function () { return bezigFilm || spel.klaar(); } });
+    spel = Spel($("doek"), model, { gevuld: gevuld, mis: mis, potlood: function () { return potlood; }, slot: function () { return bezigFilm || spel.klaar(); } });
     var v = Opslag.lees("voortgang." + id);
     spel.herstel(v && v.totaal === spel.totaal ? v.lijst : []);
     kies = -1; palet(); stand();
@@ -166,6 +166,13 @@
       setTimeout(function () { $("confetti").replaceChildren(); }, 4500);
     }, 600);
   }
+  var potlood = Opslag.lees("potlood") !== false;
+  function toonPotlood() { $("potlood").setAttribute("aria-pressed", String(potlood)); $("doek").style.cursor = potlood ? "crosshair" : "grab"; }
+  $("potlood").onclick = function () {
+    potlood = !potlood; Opslag.schrijf("potlood", potlood); toonPotlood();
+    meld(potlood ? "Potlood aan: sleep om te kleuren. Met twee vingers verschuif je." : "Potlood uit: slepen verschuift de plaat. Tik om te kleuren.");
+  };
+  toonPotlood();
   $("hint").onclick = function () { if (spel && !spel.klaar()) spel.hint(); };
   $("heel").onclick = function () { if (spel) spel.heel(); };
   $("terug").onclick = function () { location.hash = ""; };

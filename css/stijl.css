@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .rond { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--vlak); }
 .rond:disabled { opacity: .35; }
 .rond svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#potlood[aria-pressed=true] { background: var(--accent); color: #fff; }
 #geluid[aria-pressed=true] .uit, #geluid[aria-pressed=false] .aan { display: none; }
 .vel { position: relative; flex: 1; min-height: 0; }
 #doek { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -91,5 +92,5 @@ input[type=text]:focus { border-color: var(--accent); outline: none; }
 @media (max-width: 560px), (max-height: 480px) {
   .potje { width: 56px; height: 56px; padding: 5px; } .potje span { font-size: 20px; } .potje.lang span { font-size: 16px; }
   #palet { min-height: 0; padding-top: 12px; }
-  #kleur header { gap: 6px; } .rond { width: 44px; height: 44px; } #titel { font-size: 18px; }
+  #kleur header { gap: 5px; } .rond { width: 44px; height: 44px; } #titel { font-size: 18px; }
 }

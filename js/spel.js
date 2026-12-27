@@ -8,6 +8,9 @@ window.Spel = function (doek, m, opties) {
   var rgb = m.kleuren.map(function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); });
   var vol = rgb.map(function (c) { return pak(c[0], c[1], c[2]); });
   var WIT = pak(255, 255, 255), STREEP1 = pak(196, 204, 218), STREEP2 = pak(228, 232, 240), LIJN = pak(84, 93, 110);
+  // potlood: welke punten zijn al gekrast, en hoeveel per vlak
+  var kras = new Uint8Array(w * h), gekrast = new Uint32Array(n), punt0 = null, DIKTE = 20, GENOEG = .6;
+  var bleek = rgb.map(function (c) { return pak.apply(null, c.map(function (v) { return Math.round(v + (255 - v) * .38); })); });
   var perKleur = m.kleuren.map(function () { return []; });
   m.vlakken.forEach(function (v, i) { perKleur[v.k].push(i); });
 
@@ -21,6 +24,7 @@ window.Spel = function (doek, m, opties) {
       }
     }
     if (klaar[r]) px[p] = vol[m.vlakken[r].k];
+    else if (kras[p]) px[p] = Math.imul(p, 2654435761) >>> 28 < 5 ? bleek[m.vlakken[r].k] : vol[m.vlakken[r].k]; // korrelig, als potlood
     else if (m.vlakken[r].k === kies) px[p] = ((x + ((p / w) | 0)) / 9 | 0) % 2 ? STREEP1 : STREEP2;
     else px[p] = WIT;
   }
@@ -74,6 +78,7 @@ window.Spel = function (doek, m, opties) {
       ctx.fillStyle = v.k === kies ? "#1d2433" : "#6a7385";
       ctx.fillText(t, X, Y + g * .05);
     }
+    tekenPotlood();
     if (schud) { if (tijd - schud.t < 420) teken(); else schud = null; }
     if (puls) {
       var f = (tijd - puls.t) / 1800;
@@ -83,6 +88,17 @@ window.Spel = function (doek, m, opties) {
         ctx.arc(u.x * s + tx, u.y * s + ty, Math.max(18, u.r * s) + k * 34, 0, 7); ctx.stroke(); teken();
       } else puls = null;
     }
+  }
+
+  function tekenPotlood() { // het potlood zelf, met de punt bij de vinger
+    if (!punt0 || kies < 0) return;
+    ctx.save(); ctx.translate(punt0[0], punt0[1]); ctx.rotate(.6); ctx.lineJoin = "round"; ctx.lineWidth = 2.5; ctx.strokeStyle = "#1d2433";
+    var deel = function (kl, p) { ctx.beginPath(); p.forEach(function (q) { ctx.lineTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = kl; ctx.fill(); ctx.stroke(); };
+    deel("#f3d3a2", [[0, 0], [-11, -28], [11, -28]]);
+    deel(m.kleuren[kies], [[0, 0], [-4.5, -11], [4.5, -11]]);
+    deel(m.kleuren[kies], [[-11, -28], [-11, -100], [11, -100], [11, -28]]);
+    deel("#ff9eb5", [[-11, -100], [-11, -114], [11, -114], [11, -100]]);
+    ctx.restore();
   }
 
   // ── kleuren ──
@@ -113,6 +129,29 @@ window.Spel = function (doek, m, opties) {
     opties.gevuld(v.k, volgorde);
   }
 
+  // Krast een streep van a naar b (schermpunten), alleen in vlakken van de gekozen kleur.
+  function streep(a, b) {
+    var ax = (a[0] - tx) / s, ay = (a[1] - ty) / s, bx = (b[0] - tx) / s, by = (b[1] - ty) / s, R = DIKTE / s, R2 = R * R;
+    var x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + R));
+    var y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + R));
+    if (x1 < x0 || y1 < y0) return;
+    var dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1, geraakt = new Set();
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var p = y * w + x, r = m.lab[p];
+      if (kras[p] || klaar[r] || m.vlakken[r].k !== kies) continue;
+      var t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)), ex = ax + t * dx - x, ey = ay + t * dy - y;
+      if (ex * ex + ey * ey > R2) continue;
+      kras[p] = 1; gekrast[r]++; geraakt.add(r); verf(p);
+    }
+    if (!geraakt.size) return;
+    lctx.putImageData(beeld, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    var k = kies;
+    geraakt.forEach(function (r) { // bijna vol: de rest vult zichzelf
+      if (gekrast[r] >= m.vlakken[r].n * GENOEG) vul(r, Math.round(bx), Math.round(by));
+    });
+    if (kies !== k) { sleep = "stop"; punt0 = null; } // kleur is op en de volgende staat klaar: eerst je vinger optillen
+  }
+
   function punt(X, Y) { return [Math.floor((X - tx) / s), Math.floor((Y - ty) / s)]; }
   function vlakOp(q) { return q[0] < 0 || q[1] < 0 || q[0] >= w || q[1] >= h ? -1 : m.lab[q[1] * w + q[0]]; }
   function past(i) { return i >= 0 && !klaar[i] && m.vlakken[i].k === kies; }
@@ -141,7 +180,7 @@ window.Spel = function (doek, m, opties) {
     try { doek.setPointerCapture(e.pointerId); } catch (f) {}
     vingers.set(e.pointerId, plek(e));
     if (vingers.size === 1) { begin = plek(e); sleep = "tik"; }
-    else { sleep = "knijp"; knijp = null; }
+    else { sleep = "knijp"; knijp = null; punt0 = null; teken(); }
   }
   function beweeg(e) {
     if (!vingers.has(e.pointerId)) return;
@@ -152,20 +191,17 @@ window.Spel = function (doek, m, opties) {
       knijp = { m: mid, d: af || 1 }; return;
     }
     if (sleep === "tik" && Math.hypot(nu[0] - begin[0], nu[1] - begin[1]) > 9) {
-      // slepen vanaf een goed vlak = doorkleuren, anders de plaat verschuiven
-      sleep = past(vlakOp(punt(begin[0], begin[1]))) ? "kleur" : "schuif";
-      if (sleep === "kleur") tik(begin[0], begin[1]);
+      // met het potlood kleur je; zonder potlood, of naast de plaat, verschuif je
+      sleep = opties.potlood() && vlakOp(punt(begin[0], begin[1])) >= 0 ? "kleur" : "schuif";
+      if (sleep === "kleur") oud = begin;
     }
     if (sleep === "kleur") {
-      var st = Math.max(1, Math.ceil(Math.hypot(nu[0] - oud[0], nu[1] - oud[1]) / 5));
-      for (var i = 1; i <= st; i++) {
-        var q = punt(oud[0] + (nu[0] - oud[0]) * i / st, oud[1] + (nu[1] - oud[1]) * i / st), v = vlakOp(q);
-        if (past(v)) vul(v, q[0], q[1]);
-      }
+      punt0 = nu; streep(oud, nu); teken();
     } else if (sleep === "schuif") { tx += nu[0] - oud[0]; ty += nu[1] - oud[1]; klem(); teken(); }
   }
   function op(e) {
     if (!vingers.delete(e.pointerId)) return;
+    punt0 = null; teken();
     if (!vingers.size) { if (sleep === "tik" && e.type === "pointerup") tik(begin[0], begin[1]); sleep = ""; }
     else knijp = null;
   }
@@ -220,7 +256,7 @@ window.Spel = function (doek, m, opties) {
     aantal: function (k) { return perKleur[k].length; },
     klaar: function () { return volgorde.length === n; },
     herstel: function (lijst) {
-      klaar.fill(0); volgorde = [];
+      klaar.fill(0); kras.fill(0); gekrast.fill(0); volgorde = [];
       lijst.forEach(function (i) { if (i < n && !klaar[i]) { klaar[i] = 1; volgorde.push(i); } });
       kies = -1; verfAlles();
     },
@@ -234,7 +270,7 @@ window.Spel = function (doek, m, opties) {
     heel: function () { naar(pas, (bw - w * pas) / 2, (bh - h * pas) / 2); },
     film: function () {
       var lijst = volgorde.slice(), t0 = performance.now(), duur = Math.min(9000, 1500 + lijst.length * 70), i = 0;
-      kies = -1; klaar.fill(0); verfAlles();
+      kies = -1; klaar.fill(0); kras.fill(0); verfAlles();
       return new Promise(function (ok) {
         (function stap() {
           if (dood) return ok();

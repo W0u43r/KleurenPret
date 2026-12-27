@@ -1,0 +1,16 @@
+# KleurPret
+
+Kleuren op nummer voor kinderen, in de browser. Zes getekende platen, plus een kleurplaat maken van een eigen foto.
+
+- **Spelen:** kies een potje, tik de gestreepte vlakken. Slepen vanaf een gestreept vlak kleurt door; slepen ergens anders verschuift de plaat. Knijpen of scrollen is zoomen.
+- **Opslag:** alles blijft op het apparaat (voortgang in localStorage, fotoplaten in IndexedDB). Er is geen server.
+- **Lokaal starten:** `python3 -m http.server 8746` in deze map.
+
+| Bestand | Wat |
+| --- | --- |
+| `js/platen.js` | de tekeningen; een nieuwe plaat is een nieuwe `plaat(...)` |
+| `js/vlakken.js` | verdeelt een plaat in genummerde vlakken |
+| `js/foto.js` | zet een foto om in vlakken; niveaus staan bovenaan |
+| `js/spel.js` | kleuren, slepen, zoomen, hint, film |
+| `js/app.js` | schermen, palet, geluid |
+| `sw.js` | offline spelen; `CACHE` ophogen bij elke wijziging |

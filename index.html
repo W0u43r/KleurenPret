@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KleurPret</title>
+  <meta name="description" content="Kleuren op nummer voor kinderen, ook met je eigen foto's.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KleurPret">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/stijl.css">
+</head>
+<body>
+  <main id="thuis" hidden>
+    <header>
+      <h1>Kleur<span>Pret</span></h1>
+      <button class="knop hoofd" id="kiesfoto">Kleurplaat van een foto</button>
+      <input type="file" id="bestand" accept="image/*" hidden>
+    </header>
+    <section id="platen" class="rooster" aria-label="Kleurplaten"></section>
+    <h2 id="eigenkop" hidden>Van je eigen foto's</h2>
+    <section id="eigen" class="rooster" aria-label="Eigen foto's"></section>
+  </main>
+
+  <main id="kleur" hidden>
+    <header>
+      <button class="rond" id="terug" aria-label="Terug naar alle platen"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 id="titel"></h1>
+      <div id="voortgang" role="progressbar" aria-label="Voortgang" aria-valuemin="0" aria-valuemax="100"><div id="balk"></div></div>
+      <button class="rond" id="hint" aria-label="Help me zoeken"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+      <button class="rond" id="heel" aria-label="Hele plaat laten zien"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button class="rond" id="geluid"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4z"/><path class="aan" d="M15.5 9.5a4 4 0 010 5M18 7a8 8 0 010 10"/><path class="uit" d="M16 10l5 5M21 10l-5 5"/></svg></button>
+    </header>
+    <div class="vel"><canvas id="doek" aria-label="Kleurplaat"></canvas><p id="laden">Plaat klaarleggen…</p></div>
+    <div id="palet" role="group" aria-label="Kleuren"></div>
+    <div id="klaar" hidden>
+      <b>Klaar, wat mooi!</b>
+      <button class="knop hoofd" id="film">Film kijken</button>
+      <button class="knop" id="bewaar">Bewaren</button>
+      <button class="knop" id="opnieuw">Opnieuw</button>
+    </div>
+    <div id="confetti" aria-hidden="true"></div>
+  </main>
+
+  <dialog id="fotovenster">
+    <h2>Kleurplaat van je foto</h2>
+    <canvas id="voorbeeld" width="400" height="300"></canvas>
+    <p id="bezig" role="status"></p>
+    <fieldset>
+      <legend>Hoe moeilijk?</legend>
+      <div class="keuze">
+      <label><input type="radio" name="niveau" value="makkelijk" checked><span>Makkelijk</span></label>
+      <label><input type="radio" name="niveau" value="gewoon"><span>Gewoon</span></label>
+      <label><input type="radio" name="niveau" value="moeilijk"><span>Moeilijk</span></label>
+      </div>
+    </fieldset>
+    <p class="klein">Je foto blijft op dit apparaat.</p>
+    <div class="knoppen"><button class="knop" id="annuleer">Annuleren</button><button class="knop hoofd" id="maak">Ga kleuren</button></div>
+  </dialog>
+  <dialog id="vraag"><form method="dialog"><p id="vraagtekst"></p><div class="knoppen"><button class="knop" value="nee">Niet doen</button><button class="knop hoofd" id="ja" value="ja"></button></div></form></dialog>
+  <div id="melding" role="status" hidden></div>
+
+  <script src="js/platen.js"></script>
+  <script src="js/vlakken.js"></script>
+  <script src="js/foto.js"></script>
+  <script src="js/opslag.js"></script>
+  <script src="js/spel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

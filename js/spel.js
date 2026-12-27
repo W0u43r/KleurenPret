@@ -1,0 +1,246 @@
+/* Het kleurscherm: tekenen, tikken, slepen, zoomen. */
+window.Spel = function (doek, m, opties) {
+  "use strict";
+  var ctx = doek.getContext("2d"), w = m.w, h = m.h, n = m.vlakken.length;
+  var klaar = new Uint8Array(n), volgorde = [], kies = -1, dood = false;
+  var laag = Vlakken.canvas(w, h), lctx = laag.getContext("2d"), beeld = lctx.createImageData(w, h), px = new Uint32Array(beeld.data.buffer);
+  var pak = function (r, g, b) { return (255 << 24 | b << 16 | g << 8 | r) >>> 0; };
+  var rgb = m.kleuren.map(function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); });
+  var vol = rgb.map(function (c) { return pak(c[0], c[1], c[2]); });
+  var WIT = pak(255, 255, 255), STREEP1 = pak(196, 204, 218), STREEP2 = pak(228, 232, 240), LIJN = pak(84, 93, 110);
+  var perKleur = m.kleuren.map(function () { return []; });
+  m.vlakken.forEach(function (v, i) { perKleur[v.k].push(i); });
+
+  // ── kleurenlaag ──
+  function verf(p) {
+    var r = m.lab[p], x = p % w;
+    if (!m.lijnen) { // fotoplaat: dunne lijntjes, verdwijnen zodra beide kanten gekleurd zijn
+      for (var d = 1; d <= 3; d += 2) { // drie punten dik
+        var a = x < w - d ? m.lab[p + d] : r, b = p < w * (h - d) ? m.lab[p + d * w] : r;
+        if ((a !== r && !(klaar[r] && klaar[a])) || (b !== r && !(klaar[r] && klaar[b]))) { px[p] = LIJN; return; }
+      }
+    }
+    if (klaar[r]) px[p] = vol[m.vlakken[r].k];
+    else if (m.vlakken[r].k === kies) px[p] = ((x + ((p / w) | 0)) / 9 | 0) % 2 ? STREEP1 : STREEP2;
+    else px[p] = WIT;
+  }
+  function toonVlak(i) {
+    var v = m.vlakken[i];
+    lctx.putImageData(beeld, 0, 0, Math.max(0, v.x0 - 3), Math.max(0, v.y0 - 3), v.x1 - v.x0 + 7, v.y1 - v.y0 + 7);
+  }
+  function verfVlak(i) {
+    for (var q = m.start[i]; q < m.start[i + 1]; q++) {
+      var p = m.pix[q]; verf(p);
+      if (!m.lijnen) for (var d = 1; d <= 3; d++) { if (p % w >= d) verf(p - d); if (p >= d * w) verf(p - d * w); }
+    }
+  }
+  function verfAlles() { for (var p = 0; p < w * h; p++) verf(p); lctx.putImageData(beeld, 0, 0); teken(); }
+
+  // ── beeld ──
+  var s = 1, tx = 0, ty = 0, pas = 1, bw = 0, bh = 0, dpr = 1, wacht = false, puls = null, schud = null;
+  function meet() {
+    var b = doek.getBoundingClientRect();
+    if (!b.width || !b.height) return;
+    var heel = s <= pas * 1.01; bw = b.width; bh = b.height; dpr = Math.min(3, window.devicePixelRatio || 1);
+    doek.width = Math.round(bw * dpr); doek.height = Math.round(bh * dpr);
+    pas = Math.min((bw - 24) / w, (bh - 24) / h);
+    if (heel || s < pas) s = pas;
+    klem(); teken();
+  }
+  function klem() {
+    s = Math.max(pas, Math.min(Math.max(pas * 8, 3), s));
+    var mw = w * s, mh = h * s;
+    tx = mw <= bw ? (bw - mw) / 2 : Math.min(40, Math.max(bw - mw - 40, tx));
+    ty = mh <= bh ? (bh - mh) / 2 : Math.min(40, Math.max(bh - mh - 40, ty));
+  }
+  function teken() { if (!wacht && !dood) { wacht = true; requestAnimationFrame(nu); } }
+  function nu(tijd) {
+    wacht = false; if (dood) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, doek.width, doek.height);
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(laag, 0, 0);
+    if (m.lijnen) ctx.drawImage(m.lijnen, 0, 0, w, h);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var i = 0; i < n; i++) {
+      if (klaar[i]) continue;
+      var v = m.vlakken[i], X = v.x * s + tx, Y = v.y * s + ty, t = String(v.k + 1);
+      if (X < -20 || Y < -20 || X > bw + 20 || Y > bh + 20) continue;
+      var g = Math.min(v.r * s * (t.length > 1 ? 1.15 : 1.45), 26);
+      if (g < 7) continue;
+      if (schud && schud.i === i) X += Math.sin((tijd - schud.t) / 28) * 6 * Math.max(0, 1 - (tijd - schud.t) / 420);
+      ctx.font = (v.k === kies ? "800 " : "600 ") + g + "px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif";
+      ctx.fillStyle = v.k === kies ? "#1d2433" : "#6a7385";
+      ctx.fillText(t, X, Y + g * .05);
+    }
+    if (schud) { if (tijd - schud.t < 420) teken(); else schud = null; }
+    if (puls) {
+      var f = (tijd - puls.t) / 1800;
+      if (f < 1 && !klaar[puls.i]) {
+        var u = m.vlakken[puls.i], k = (f * 3) % 1;
+        ctx.strokeStyle = "rgba(36,87,230," + (1 - k) + ")"; ctx.lineWidth = 5; ctx.beginPath();
+        ctx.arc(u.x * s + tx, u.y * s + ty, Math.max(18, u.r * s) + k * 34, 0, 7); ctx.stroke(); teken();
+      } else puls = null;
+    }
+  }
+
+  // ── kleuren ──
+  function over(k) { return perKleur[k].filter(function (i) { return !klaar[i]; }).length; }
+  function kiesKleur(k) {
+    if (k === kies) return;
+    var oud = kies; kies = k;
+    [oud, k].forEach(function (c) { if (c >= 0) perKleur[c].forEach(function (i) { if (!klaar[i]) verfVlak(i); }); });
+    lctx.putImageData(beeld, 0, 0); teken();
+  }
+  function vul(i, x, y) {
+    if (klaar[i]) return;
+    klaar[i] = 1; volgorde.push(i);
+    var v = m.vlakken[i], max = 0, t0 = performance.now();
+    [[v.x0, v.y0], [v.x1, v.y0], [v.x0, v.y1], [v.x1, v.y1]].forEach(function (c) { max = Math.max(max, Math.hypot(c[0] - x, c[1] - y)); });
+    var duur = Math.min(520, 160 + max * .7), kl = vol[v.k];
+    (function stap() { // de kleur loopt uit vanaf de vinger
+      if (dood || !klaar[i]) return;
+      var f = (performance.now() - t0) / duur;
+      if (f >= 1) { verfVlak(i); toonVlak(i); teken(); return; }
+      var R = max * f, R2 = R * R;
+      for (var q = m.start[i]; q < m.start[i + 1]; q++) {
+        var p = m.pix[q], dx = p % w - x, dy = ((p / w) | 0) - y;
+        if (dx * dx + dy * dy < R2) px[p] = kl;
+      }
+      toonVlak(i); teken(); requestAnimationFrame(stap);
+    })();
+    opties.gevuld(v.k, volgorde);
+  }
+
+  function punt(X, Y) { return [Math.floor((X - tx) / s), Math.floor((Y - ty) / s)]; }
+  function vlakOp(q) { return q[0] < 0 || q[1] < 0 || q[0] >= w || q[1] >= h ? -1 : m.lab[q[1] * w + q[0]]; }
+  function past(i) { return i >= 0 && !klaar[i] && m.vlakken[i].k === kies; }
+  // Net ernaast getikt? Zoek een passend vlak vlak bij de vinger.
+  function dichtbij(q, straal) {
+    for (var r = 3; r <= straal / s; r += 3) for (var a = 0; a < 16; a++) {
+      var i = vlakOp([Math.round(q[0] + Math.cos(a * Math.PI / 8) * r), Math.round(q[1] + Math.sin(a * Math.PI / 8) * r)]);
+      if (past(i)) return i;
+    }
+    return -1;
+  }
+  function tik(X, Y) {
+    var q = punt(X, Y), i = vlakOp(q);
+    if (!past(i)) { var j = dichtbij(q, 14); if (j >= 0) i = j; }
+    if (past(i)) return vul(i, q[0], q[1]);
+    if (i >= 0 && !klaar[i]) { schud = { i: i, t: performance.now() }; teken(); opties.mis(m.vlakken[i].k); }
+  }
+
+  // ── vingers en muis ──
+  var vingers = new Map(), begin = null, sleep = "", knijp = null;
+  function plek(e) { var b = doek.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+  function neer(e) {
+    if (opties.slot()) return;
+    var maat = doek.getBoundingClientRect();
+    if (maat.width !== bw || maat.height !== bh) meet(); // het scherm is net veranderd: eerst opnieuw meten
+    try { doek.setPointerCapture(e.pointerId); } catch (f) {}
+    vingers.set(e.pointerId, plek(e));
+    if (vingers.size === 1) { begin = plek(e); sleep = "tik"; }
+    else { sleep = "knijp"; knijp = null; }
+  }
+  function beweeg(e) {
+    if (!vingers.has(e.pointerId)) return;
+    var oud = vingers.get(e.pointerId), nu = plek(e); vingers.set(e.pointerId, nu);
+    if (vingers.size >= 2) {
+      var a = Array.from(vingers.values()), mid = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2], af = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
+      if (knijp) { tx += mid[0] - knijp.m[0]; ty += mid[1] - knijp.m[1]; zoom(af / knijp.d, mid[0], mid[1]); }
+      knijp = { m: mid, d: af || 1 }; return;
+    }
+    if (sleep === "tik" && Math.hypot(nu[0] - begin[0], nu[1] - begin[1]) > 9) {
+      // slepen vanaf een goed vlak = doorkleuren, anders de plaat verschuiven
+      sleep = past(vlakOp(punt(begin[0], begin[1]))) ? "kleur" : "schuif";
+      if (sleep === "kleur") tik(begin[0], begin[1]);
+    }
+    if (sleep === "kleur") {
+      var st = Math.max(1, Math.ceil(Math.hypot(nu[0] - oud[0], nu[1] - oud[1]) / 5));
+      for (var i = 1; i <= st; i++) {
+        var q = punt(oud[0] + (nu[0] - oud[0]) * i / st, oud[1] + (nu[1] - oud[1]) * i / st), v = vlakOp(q);
+        if (past(v)) vul(v, q[0], q[1]);
+      }
+    } else if (sleep === "schuif") { tx += nu[0] - oud[0]; ty += nu[1] - oud[1]; klem(); teken(); }
+  }
+  function op(e) {
+    if (!vingers.delete(e.pointerId)) return;
+    if (!vingers.size) { if (sleep === "tik" && e.type === "pointerup") tik(begin[0], begin[1]); sleep = ""; }
+    else knijp = null;
+  }
+  function zoom(f, X, Y) {
+    var o = s; s = Math.max(pas, Math.min(Math.max(pas * 8, 3), s * f));
+    tx = X - (X - tx) * s / o; ty = Y - (Y - ty) * s / o; klem(); teken();
+  }
+  function wiel(e) {
+    e.preventDefault();
+    var q = plek(e);
+    if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaY) >= 50 && !e.deltaX) zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .008), q[0], q[1]);
+    else { tx -= e.deltaX; ty -= e.deltaY; klem(); teken(); }
+  }
+  doek.onpointerdown = neer; doek.onpointermove = beweeg; doek.onpointerup = doek.onpointercancel = op; doek.onwheel = wiel;
+  var kijker = new ResizeObserver(meet); kijker.observe(doek);
+
+  function naar(S, X, Y) { // rustig naar een plek toe zoomen
+    var a = [s, tx, ty], t0 = performance.now();
+    (function stap() {
+      if (dood) return;
+      var f = Math.min(1, (performance.now() - t0) / 450), g = f * f * (3 - 2 * f);
+      s = a[0] + (S - a[0]) * g; tx = a[1] + (X - a[1]) * g; ty = a[2] + (Y - a[2]) * g; klem(); teken();
+      if (f < 1) requestAnimationFrame(stap);
+    })();
+  }
+
+  function plaatje(breed, licht) { // plaat als afbeelding; licht: niet-gekleurde vlakken krijgen een zweem
+    var c = Vlakken.canvas(w, h), x = c.getContext("2d"), b = x.createImageData(w, h), d = new Uint32Array(b.data.buffer);
+    var zweem = rgb.map(function (k) { var z = k.map(function (v) { return Math.round(255 - (255 - v) * licht); }); return pak(z[0], z[1], z[2]); });
+    for (var p = 0; p < w * h; p++) {
+      var r = m.lab[p];
+      d[p] = klaar[r] ? vol[m.vlakken[r].k] : zweem[m.vlakken[r].k];
+      if (!m.lijnen && !klaar[r] && ((p % w < w - 1 && m.lab[p + 1] !== r) || (p < w * (h - 1) && m.lab[p + w] !== r))) d[p] = pak(170, 177, 190);
+    }
+    x.putImageData(b, 0, 0);
+    var u = Vlakken.canvas(breed, Math.round(breed * h / w)), ux = u.getContext("2d");
+    ux.imageSmoothingQuality = "high"; ux.drawImage(c, 0, 0, u.width, u.height);
+    if (m.lijnen) ux.drawImage(m.lijnen, 0, 0, u.width, u.height);
+    return u;
+  }
+
+  meet();
+  return {
+    kies: kiesKleur, over: over, totaal: n,
+    aantal: function (k) { return perKleur[k].length; },
+    klaar: function () { return volgorde.length === n; },
+    herstel: function (lijst) {
+      klaar.fill(0); volgorde = [];
+      lijst.forEach(function (i) { if (i < n && !klaar[i]) { klaar[i] = 1; volgorde.push(i); } });
+      kies = -1; verfAlles();
+    },
+    hint: function () {
+      var i = -1; perKleur[kies].forEach(function (j) { if (!klaar[j] && (i < 0 || m.vlakken[j].r > m.vlakken[i].r)) i = j; });
+      if (i < 0) return;
+      var v = m.vlakken[i], S = Math.max(s, Math.min(pas * 5, 22 / v.r));
+      naar(S, bw / 2 - v.x * S, bh / 2 - v.y * S);
+      puls = { i: i, t: performance.now() + 300 }; teken();
+    },
+    heel: function () { naar(pas, (bw - w * pas) / 2, (bh - h * pas) / 2); },
+    film: function () {
+      var lijst = volgorde.slice(), t0 = performance.now(), duur = Math.min(9000, 1500 + lijst.length * 70), i = 0;
+      kies = -1; klaar.fill(0); verfAlles();
+      return new Promise(function (ok) {
+        (function stap() {
+          if (dood) return ok();
+          var tot = Math.min(lijst.length, Math.ceil((performance.now() - t0) / duur * lijst.length));
+          while (i < tot) { klaar[lijst[i]] = 1; verfVlak(lijst[i]); toonVlak(lijst[i]); i++; }
+          teken(); if (i < lijst.length) requestAnimationFrame(stap); else ok();
+        })();
+      });
+    },
+    plaatje: plaatje,
+    stop: function () {
+      dood = true; kijker.disconnect();
+      doek.onpointerdown = doek.onpointermove = doek.onpointerup = doek.onpointercancel = doek.onwheel = null;
+    }
+  };
+};

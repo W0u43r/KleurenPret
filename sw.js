@@ -1,0 +1,14 @@
+/* Offline spelen: eerst het netwerk proberen, anders de bewaarde versie. CACHE ophogen bij elke wijziging. */
+const CACHE = "kleurpret-1";
+const NODIG = ["./", "index.html", "css/stijl.css", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
+  ...["platen", "vlakken", "foto", "opslag", "spel", "app"].map((n) => `js/${n}.js`)];
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(NODIG))); });
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys()
+  .then((k) => Promise.all(k.filter((n) => n.startsWith("kleurpret-") && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then((r) => {
+    if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, k))); }
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});

@@ -11,12 +11,13 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="stylesheet" href="css/stijl.css?v=10">
+  <link rel="stylesheet" href="css/stijl.css?v=11">
 </head>
 <body>
   <main id="thuis" hidden>
     <header>
       <h1>Kleuren<span>Pret</span></h1>
+      <a class="knop" id="naarboek" href="#stickers"><svg viewBox="0 0 24 24"><path d="M13 20H6a2 2 0 01-2-2V6a2 2 0 012-2h12a2 2 0 012 2v7zM13 20v-5a2 2 0 012-2h5"/></svg>Stickerboek <b id="stickertal"></b></a>
       <button class="knop hoofd" id="kiesfoto">Kleurplaat van een foto</button>
       <input type="file" id="bestand" accept="image/*" hidden>
     </header>
@@ -52,16 +53,37 @@
       <button class="rond" id="geluid"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4z"/><path class="aan" d="M15.5 9.5a4 4 0 010 5M18 7a8 8 0 010 10"/><path class="uit" d="M16 10l5 5M21 10l-5 5"/></svg></button>
     </header>
     <div class="vel"><canvas id="doek" aria-label="Kleurplaat"></canvas><p id="laden">Plaat klaarleggen…</p></div>
+    <div id="bak">
+    <div id="effecten" role="group" aria-label="Glitter en patronen"></div>
     <div id="palet" role="group" aria-label="Kleuren"></div>
     <div id="klaar" hidden>
+      <a id="mijnsticker" href="#stickers" aria-label="Je sticker, naar het stickerboek"><img alt=""></a>
       <b>Klaar, wat mooi!</b>
       <button class="knop hoofd" id="film">Film kijken</button>
+      <button class="knop" id="versier">Versieren</button>
       <button class="knop" id="bewaar">Bewaren</button>
       <button class="knop" id="opnieuw">Opnieuw</button>
+    </div>
+    <button class="knop hoofd" id="versierd" hidden>Klaar met versieren</button>
     </div>
     <div id="confetti" aria-hidden="true"></div>
   </main>
 
+  <main id="boek" hidden>
+    <header>
+      <button class="rond" id="boekterug" aria-label="Terug naar alle platen"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1>Stickerboek</h1>
+      <div id="vlakten" role="group" aria-label="Achtergrond"></div>
+      <button class="knop" id="boekbewaar">Bewaren</button>
+    </header>
+    <div class="vel" id="boekvel"><div id="tafereel"><canvas id="achtergrond" width="1200" height="900"></canvas></div><p id="boekuitleg">Tik op een sticker om hem te plakken.</p></div>
+    <div id="gereedschap" role="group" aria-label="Gekozen sticker">
+      <button class="knop" id="kleiner">Kleiner</button><button class="knop" id="groter">Groter</button><button class="knop" id="draai">Draaien</button><button class="knop" id="stickerweg">Weghalen</button>
+    </div>
+    <div id="stickers" role="group" aria-label="Mijn stickers"></div>
+  </main>
+
+  <dialog id="prijs" tabindex="-1"><img alt=""><h2>Nieuwe sticker!</h2><p></p><div class="knoppen"><button class="knop" id="prijsdicht">Terug naar mijn plaat</button><button class="knop hoofd" id="prijsplak">Ga plakken</button></div></dialog>
   <dialog id="fotovenster" tabindex="-1">
     <h2>Kleurplaat van je foto</h2>
     <canvas id="voorbeeld" width="400" height="300"></canvas>
@@ -84,12 +106,15 @@
   <dialog id="vraag"><form method="dialog"><p id="vraagtekst"></p><input type="text" id="vraagnaam" maxlength="30" autocomplete="off" enterkeyhint="done" aria-labelledby="vraagtekst" hidden><div class="knoppen"><button class="knop" value="nee">Niet doen</button><button class="knop hoofd" id="ja" value="ja"></button></div></form></dialog>
   <div id="melding" role="status" hidden></div>
 
-  <script src="js/platen.js?v=10"></script>
-  <script src="js/katten.js?v=10"></script>
-  <script src="js/vlakken.js?v=10"></script>
-  <script src="js/foto.js?v=10"></script>
-  <script src="js/opslag.js?v=10"></script>
-  <script src="js/spel.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/platen.js?v=11"></script>
+  <script src="js/katten.js?v=11"></script>
+  <script src="js/vlakken.js?v=11"></script>
+  <script src="js/foto.js?v=11"></script>
+  <script src="js/opslag.js?v=11"></script>
+  <script src="js/effecten.js?v=11"></script>
+  <script src="js/stickers.js?v=11"></script>
+  <script src="js/boek.js?v=11"></script>
+  <script src="js/spel.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>

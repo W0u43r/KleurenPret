@@ -65,6 +65,7 @@
     return k;
   }
   async function overzicht() {
+    Stickers.haalIn().then(function () { $("stickertal").textContent = Object.keys(Stickers.verdiend()).length || ""; });
     var b = ++beurt, vak = $("platen"), eigen = $("eigen");
     var niveau = Opslag.lees("niveau") || 1, achter = niveau > 1 ? "-" + niveau : "";
     document.querySelector("[name=plaatniveau][value='" + niveau + "']").checked = true;
@@ -90,7 +91,7 @@
   // ── kleurscherm ──
   async function openPlaat(id) {
     var b = ++beurt, deel = id.match(/^([a-z]+)(?:-([234]))?$/), p = deel && Platen.find(function (q) { return q.id === deel[1]; }), model, naam;
-    $("laden").hidden = false; $("palet").replaceChildren(); $("klaar").hidden = true; $("palet").hidden = false; $("titel").textContent = p ? p.naam : "";
+    $("laden").hidden = false; $("palet").replaceChildren(); $("klaar").hidden = $("versierd").hidden = true; $("palet").hidden = $("effecten").hidden = false; $("titel").textContent = p ? p.naam : "";
     await new Promise(function (r) { setTimeout(r, 40); });
     try {
       if (p) { model = Vlakken.vanTekening(p, +deel[2] || 1); naam = p.naam; }
@@ -99,15 +100,16 @@
     if (b !== beurt) return;
     $("laden").hidden = true; $("titel").textContent = naam;
     nu = { id: id, naam: naam, model: model };
-    spel = Spel($("doek"), model, { gevuld: gevuld, mis: mis, potlood: function () { return potlood; }, slot: function () { return bezigFilm || spel.klaar(); } });
+    spel = Spel($("doek"), model, { gevuld: gevuld, mis: mis, potlood: function () { return potlood; }, slot: function () { return bezigFilm || spel.klaar() && !versier; }, versierd: bewaarStand });
+    versier = false; spel.effect(effect);
     var v = Opslag.lees("voortgang." + id);
-    spel.herstel(v && v.totaal === spel.totaal ? v.lijst : []);
+    spel.herstel(v && v.totaal === spel.totaal ? v.lijst : [], v && v.fx);
     kies = -1; palet(); stand();
     if (spel.klaar()) toonKlaar(); else kiesKleur(volgende(0));
   }
   function sluitPlaat() {
     if (!spel) return;
-    bewaarDuim(); spel.stop(); spel = null; nu = null; bezigFilm = false; $("confetti").replaceChildren();
+    bewaarDuim(); spel.stop(); spel = null; nu = null; bezigFilm = false; $("confetti").replaceChildren(); if ($("prijs").open) $("prijs").close();
   }
   function bewaarDuim() {
     var v = Opslag.lees("voortgang." + nu.id);
@@ -137,6 +139,7 @@
   function kiesKleur(k) {
     kies = k; spel.kies(k);
     Array.from($("palet").children).forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === k)); });
+    toonEffecten();
     var b = $("palet").children[k], v = $("palet");
     if (b) v.scrollTo({ left: b.offsetLeft - v.clientWidth / 2 + b.offsetWidth / 2, behavior: "smooth" });
   }
@@ -144,9 +147,11 @@
     var over = nu.model.kleuren.reduce(function (s, _, k) { return s + spel.over(k); }, 0), pct = Math.floor((spel.totaal - over) / spel.totaal * 100);
     $("balk").style.width = pct + "%"; $("voortgang").setAttribute("aria-valuenow", pct);
   }
-  function gevuld(k, volgorde) {
+  function bewaarStand() { if (!Opslag.schrijf("voortgang." + nu.id, spel.stand())) meld("Er is geen ruimte om je plaat te bewaren."); }
+  function gevuld(k) {
     toon(LADDER[noot++ % LADDER.length]);
-    if (!Opslag.schrijf("voortgang." + nu.id, { totaal: spel.totaal, lijst: volgorde })) meld("Er is geen ruimte om je plaat te bewaren.");
+    if (effect === 1) { toon(1568, .06, .18, .06); toon(2093, .13, .25, .05); }
+    bewaarStand();
     potje(k); stand();
     if (spel.klaar()) return feest();
     if (!spel.over(k)) { toon(784, .1); toon(1047, .2, .3); kiesKleur(volgende(k)); }
@@ -156,14 +161,51 @@
     var b = $("palet").children[k]; b.classList.remove("wiebel"); void b.offsetWidth; b.classList.add("wiebel");
     b.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
   }
-  function toonKlaar() { $("palet").hidden = true; $("klaar").hidden = false; $("hint").disabled = true; }
+  // ── glitter en patronen ──
+  var effect = 0, versier = false;
+  Effecten.namen.forEach(function (n, e) {
+    var b = document.createElement("button"), c = Vlakken.canvas(88, 88); b.append(c, n);
+    b.onclick = function () { effect = e; if (spel) spel.effect(e); toonEffecten(); toon(e === 1 ? 1568 : 523, 0, .12, .08); };
+    $("effecten").appendChild(b);
+  });
+  function toonEffecten() {
+    Array.from($("effecten").children).forEach(function (b, e) {
+      b.setAttribute("aria-pressed", String(e === effect));
+      Effecten.voorbeeld(b.firstChild, nu && !versier && nu.model.kleuren[kies] || "#4c8df0", e);
+    });
+  }
+  function zetVersier(aan) {
+    versier = aan; $("klaar").hidden = aan; $("effecten").hidden = $("versierd").hidden = !aan;
+    if (aan && !effect) { effect = 1; spel.effect(1); }
+    toonEffecten();
+  }
+  $("versier").onclick = function () { if (!bezigFilm) { zetVersier(true); meld("Tik of veeg over je plaat."); } };
+  $("versierd").onclick = function () { zetVersier(false); spel.flonker(2500); };
+
+  function verdien() { // meteen bij het laatste vlak, zodat snel teruggaan geen sticker kost
+    var getekend = Platen.some(function (p) { return p.id === nu.id.replace(/-\d$/, ""); });
+    return Stickers.geef(nu.id, getekend || Stickers.verdiend()[nu.id] ? null : spel.plaatje(480, 1), nu.naam);
+  }
+  function toonKlaar(net) {
+    var id = nu.id, nieuw = verdien() || net === true;
+    $("palet").hidden = $("effecten").hidden = true; $("klaar").hidden = false; $("hint").disabled = true; spel.flonker(4000);
+    $("mijnsticker").hidden = !Stickers.verdiend()[id];
+    if (!$("mijnsticker").hidden) Stickers.beeld(id).then(function (u) {
+      $("mijnsticker").firstChild.src = u;
+      if (!nieuw || !nu || nu.id !== id) return;
+      $("prijs").querySelector("img").src = u; $("prijs").querySelector("p").textContent = Stickers.naam(id);
+      setTimeout(function () { if (nu && nu.id === id && spel.klaar() && !bezigFilm && !versier) { $("prijs").showModal(); $("prijs").focus(); toon(1047, 0, .2); toon(1319, .12, .3); } }, 1300);
+    }).catch(function () {});
+  }
+  $("prijsdicht").onclick = function () { $("prijs").close(); };
+  $("prijsplak").onclick = function () { $("prijs").close(); location.hash = "stickers"; };
   function feest() {
-    var deze = spel;
+    var deze = spel, nieuw = verdien();
     [523, 659, 784, 1047, 784, 1047].forEach(function (h, i) { toon(h, .15 + i * .13, .35); });
     bewaarDuim(); spel.heel();
     setTimeout(function () {
       if (spel !== deze) return;
-      toonKlaar();
+      toonKlaar(nieuw);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       for (var i = 0; i < 70; i++) {
         var s = document.createElement("i"), kl = nu.model.kleuren;
@@ -188,18 +230,21 @@
   $("opnieuw").onclick = async function () {
     if (bezigFilm || !await vraag("Deze plaat helemaal leegmaken en opnieuw kleuren?", "Leegmaken") || !spel) return;
     Opslag.wis("voortgang." + nu.id); Opslag.wis("duim." + nu.id);
-    spel.herstel([]); $("klaar").hidden = true; $("palet").hidden = false; $("hint").disabled = false; palet(); stand(); kiesKleur(volgende(0));
+    spel.herstel([]); $("klaar").hidden = true; $("palet").hidden = $("effecten").hidden = false; $("hint").disabled = false; palet(); stand(); kiesKleur(volgende(0));
   };
   $("bewaar").onclick = function () {
     if (bezigFilm) return;
     var naam = "kleurenpret-" + (nu.naam.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plaat") + ".png";
-    spel.plaatje(nu.model.w * 2, 1).toBlob(function (blob) {
+    bewaarBeeld(spel.plaatje(nu.model.w * 2, 1), naam);
+  };
+  function bewaarBeeld(doek, naam) {
+    doek.toBlob(function (blob) {
       var f = new File([blob], naam, { type: "image/png" });
       if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = naam; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
     });
-  };
+  }
 
   // ── eigen foto ──
   var img = null, gemaakt = null, maakNr = 0;
@@ -243,9 +288,11 @@
   };
 
   // ── schermen ──
+  var boek = Boek({ vraag: vraag, meld: meld, toon: toon, bewaar: bewaarBeeld });
   function route() {
-    var m = location.hash.match(/^#plaat\/([\w-]+)$/);
-    sluitPlaat();
+    var m = location.hash.match(/^#plaat\/([\w-]+)$/), b = location.hash === "#stickers";
+    sluitPlaat(); beurt++; $("boek").hidden = !b;
+    if (b) { $("thuis").hidden = $("kleur").hidden = true; Stickers.haalIn().then(boek.open); return; }
     $("thuis").hidden = !!m; $("kleur").hidden = !m; $("hint").disabled = false; $("klaar").inert = false;
     if (m) openPlaat(m[1]); else overzicht();
   }
